@@ -1,0 +1,90 @@
+package com.leopar.ac;
+
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.Vector;
+
+import java.util.ArrayDeque;
+import java.util.EnumMap;
+import java.util.UUID;
+
+public final class PlayerData {
+    public record Snap(long time, BoundingBox box) {}
+
+    public final UUID uuid;
+    public final long joinTime = System.currentTimeMillis();
+
+    // ihlal durumu
+    public final EnumMap<Check, Double> vl = new EnumMap<>(Check.class);
+    public final EnumMap<Check, Long> lastAlert = new EnumMap<>(Check.class);
+    public long lastPunish;
+    public boolean bypass;
+    public long nextPermCheck;
+
+    // genel
+    public long lastTeleport;
+    public long lastBoost;
+    public long lastVelocity;
+
+    // rotasyon
+    public final float[] rotYaw = new float[3];
+    public final float[] rotPitch = new float[3];
+    public int rotCount;
+    public final ArrayDeque<Double> pitchSamples = new ArrayDeque<>();
+    public final ArrayDeque<Double> yawDeltas = new ArrayDeque<>();
+    public double snapDelta;
+    public long snapTime;
+
+    // hareket / elytra
+    public double hSpeed;
+    public double ySpeed;
+    public Vector prevEye;
+    public int hoverTicks;
+    public int riseTicks;
+    public int trackTicks;
+    public int trackTargetId = -1;
+    public Vector lastLos;
+
+    // savas
+    public long lastAttack;
+    public int lastTargetId = -1;
+    public final ArrayDeque<long[]> recentTargets = new ArrayDeque<>();
+    public final ArrayDeque<Double> aimErrors = new ArrayDeque<>();
+    public final ArrayDeque<Double> elytraAimErrors = new ArrayDeque<>();
+    public long lastAimRecord;
+    public double critBuffer;
+    public final ArrayDeque<Long> attackStamps = new ArrayDeque<>();
+    public final ArrayDeque<Long> swingStamps = new ArrayDeque<>();
+
+    // tiklama
+    public boolean digging;
+    public long lastSwing;
+    public double lastClickT;
+    public final ArrayDeque<Double> clicks = new ArrayDeque<>();
+    public final ArrayDeque<Double> clickIntervals = new ArrayDeque<>();
+
+    // hedef olarak konum gecmisi (lag compensation)
+    public final ArrayDeque<Snap> history = new ArrayDeque<>();
+
+    public PlayerData(UUID uuid) {
+        this.uuid = uuid;
+    }
+
+    public void pushRot(float yaw, float pitch) {
+        rotYaw[2] = rotYaw[1];
+        rotPitch[2] = rotPitch[1];
+        rotYaw[1] = rotYaw[0];
+        rotPitch[1] = rotPitch[0];
+        rotYaw[0] = yaw;
+        rotPitch[0] = pitch;
+        rotCount++;
+    }
+
+    public void resetElytra() {
+        hoverTicks = 0;
+        riseTicks = 0;
+        trackTicks = 0;
+        trackTargetId = -1;
+        lastLos = null;
+        elytraAimErrors.clear();
+    }
+}

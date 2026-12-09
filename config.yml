@@ -1,0 +1,66 @@
+# ============================================================
+#  LeoparAC - Combat & Elytra hile korumasi (Paper 1.21.4)
+# ============================================================
+
+# alert-only : sadece yetkililere uyari gonderir, ceza VERMEZ (ILK GUNLERDE BUNU KULLAN)
+# punish     : esik asilinca punish-command calisir
+mode: alert-only
+
+# Konsoldan calistirilir. acpunish.sk ile uyumlu: acpunish <oyuncu> <check>
+# Yer tutucular: %player% %check% %vl%
+punish-command: "acpunish %player% %check%"
+punish-cooldown-seconds: 30
+
+alert-prefix: "&8[&cLeoparAC&8] "
+
+# Bedrock (Geyser/Floodgate) oyuncu on eki. Bu oyunculara kontrol yapilmaz.
+bedrock-prefix: "."
+
+# TPS bunun altindaysa kontroller durur (lag kaynakli yanlis ban olmasin)
+min-tps: 17.5
+join-grace-seconds: 3
+
+# true: moblara/hayvanlara vurusu da kontrol et (varsayilan sadece oyuncu hedefler)
+check-mobs: false
+
+# true: reach/angle/wall/multi/inventory ihlali olan vurusu iptal et (hile etkisiz kalir)
+cancel-hits: true
+
+debug: false
+
+settings:
+  reach-max: 3.0
+  reach-tolerance: 0.30
+  angle-expand: 0.25
+  lag-compensation-extra-ms: 120
+  max-cps: 22
+  autoclick-min-stddev-ms: 6.0
+  snap-degrees: 35.0
+  aimlock-mean-error: 1.4
+  aimlock-stddev: 0.45
+  gcd-min-fit: 0.6
+  elytra-max-speed: 4.5
+  elytra-aim-mean-error: 2.0
+  elytra-track-error: 1.2
+  elytra-track-min-los-rate: 0.8
+  elytra-track-ticks: 15
+
+# Her check: enabled, alert-vl, punish-vl, decay-per-second, punish (false = hic ceza verme, sadece uyar)
+checks:
+  reach:             {enabled: true, alert-vl: 3, punish-vl: 10, decay-per-second: 0.20, punish: true}
+  angle:             {enabled: true, alert-vl: 3, punish-vl: 10, decay-per-second: 0.20, punish: true}
+  wall:              {enabled: true, alert-vl: 2, punish-vl: 6,  decay-per-second: 0.15, punish: true}
+  multi:             {enabled: true, alert-vl: 3, punish-vl: 9,  decay-per-second: 0.30, punish: true}
+  noswing:           {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.30, punish: true}
+  inventory:         {enabled: true, alert-vl: 3, punish-vl: 7,  decay-per-second: 0.20, punish: true}
+  aimlock:           {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.15, punish: true}
+  aimsmooth:         {enabled: true, alert-vl: 3, punish-vl: 9,  decay-per-second: 0.20, punish: true}
+  aimsnap:           {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.20, punish: true}
+  aimgcd:            {enabled: true, alert-vl: 4, punish-vl: 14, decay-per-second: 0.05, punish: false}
+  autoclick-cps:     {enabled: true, alert-vl: 5, punish-vl: 14, decay-per-second: 0.50, punish: true}
+  autoclick-pattern: {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.10, punish: true}
+  elytra-aim:        {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.15, punish: true}
+  elytra-track:      {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.20, punish: true}
+  elytra-speed:      {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.30, punish: true}
+  elytra-hover:      {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.30, punish: true}
+  criticals:         {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.20, punish: true}

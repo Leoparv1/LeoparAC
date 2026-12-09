@@ -1,0 +1,41 @@
+package com.leopar.ac;
+
+/**
+ * Tum kontroller. punishName, acpunish.sk'ye ikinci arguman olarak gider (bosluk icermemeli).
+ */
+public enum Check {
+    REACH("reach", "KillAura-Reach", 3, 10, 0.20, true),
+    ANGLE("angle", "KillAura-Angle", 3, 10, 0.20, true),
+    WALL("wall", "KillAura-Wall", 2, 6, 0.15, true),
+    MULTI("multi", "KillAura-Multi", 3, 9, 0.30, true),
+    NOSWING("noswing", "KillAura-NoSwing", 3, 8, 0.30, true),
+    INVENTORY("inventory", "KillAura-Inventory", 3, 7, 0.20, true),
+    AIM_LOCK("aimlock", "KillAura-AimLock", 3, 8, 0.15, true),
+    AIM_SMOOTH("aimsmooth", "KillAura-Smooth", 3, 9, 0.20, true),
+    AIM_SNAP("aimsnap", "KillAura-Snap", 3, 8, 0.20, true),
+    // Mac trackpad vb. kullanicilarda yanlis pozitif verebilir: varsayilan sadece uyari
+    AIM_GCD("aimgcd", "Aim-GCD", 4, 14, 0.05, false),
+    AUTOCLICK_CPS("autoclick-cps", "AutoClicker-CPS", 5, 14, 0.50, true),
+    AUTOCLICK_PATTERN("autoclick-pattern", "AutoClicker-Pattern", 3, 8, 0.10, true),
+    ELYTRA_AIM("elytra-aim", "ElytraTarget-Aim", 3, 8, 0.15, true),
+    ELYTRA_TRACK("elytra-track", "ElytraTarget-Track", 3, 8, 0.20, true),
+    ELYTRA_SPEED("elytra-speed", "ElytraFly-Speed", 3, 8, 0.30, true),
+    ELYTRA_HOVER("elytra-hover", "ElytraFly-Hover", 3, 8, 0.30, true),
+    CRITICALS("criticals", "Criticals", 3, 8, 0.20, true);
+
+    public final String id;
+    public final String punishName;
+    public final double alertVl;
+    public final double punishVl;
+    public final double decayPerSecond;
+    public final boolean punishable;
+
+    Check(String id, String punishName, double alertVl, double punishVl, double decayPerSecond, boolean punishable) {
+        this.id = id;
+        this.punishName = punishName;
+        this.alertVl = alertVl;
+        this.punishVl = punishVl;
+        this.decayPerSecond = decayPerSecond;
+        this.punishable = punishable;
+    }
+}

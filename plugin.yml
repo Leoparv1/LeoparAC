@@ -1,0 +1,18 @@
+name: LeoparAC
+version: 1.0.0
+main: com.leopar.ac.LeoparAC
+api-version: '1.21'
+author: Leopar
+description: Combat ve elytra odakli gelismis hile korumasi
+commands:
+  leoparac:
+    description: LeoparAC komutlari
+    aliases: [lac]
+    permission: leoparac.admin
+permissions:
+  leoparac.admin:
+    default: op
+  leoparac.alerts:
+    default: op
+  leoparac.bypass:
+    default: false
