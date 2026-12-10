@@ -1,10 +1,12 @@
 package com.leopar.ac;
 
+import org.bukkit.entity.Entity;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayDeque;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.UUID;
 
 public final class PlayerData {
@@ -17,6 +19,7 @@ public final class PlayerData {
     public final EnumMap<Check, Double> vl = new EnumMap<>(Check.class);
     public final EnumMap<Check, Long> lastAlert = new EnumMap<>(Check.class);
     public long lastPunish;
+    public long cancelUntil;
     public boolean bypass;
     public long nextPermCheck;
 
@@ -43,6 +46,10 @@ public final class PlayerData {
     public int trackTicks;
     public int trackTargetId = -1;
     public Vector lastLos;
+    public int lerpStreak;
+    public double lerpLag;
+    public List<Entity> cands;
+    public long candTime;
 
     // savas
     public long lastAttack;

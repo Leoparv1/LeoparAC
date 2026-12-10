@@ -13,6 +13,8 @@ public enum Check {
     AIM_LOCK("aimlock", "KillAura-AimLock", 3, 8, 0.15, true),
     AIM_SMOOTH("aimsmooth", "KillAura-Smooth", 3, 9, 0.20, true),
     AIM_SNAP("aimsnap", "KillAura-Snap", 3, 8, 0.20, true),
+    // Hedefe orantili (lerp) donus imzasi: Leopar Client aura
+    AIM_LERP("aimlerp", "KillAura-Lerp", 2, 6, 0.10, true),
     // Mac trackpad vb. kullanicilarda yanlis pozitif verebilir: varsayilan sadece uyari
     AIM_GCD("aimgcd", "Aim-GCD", 4, 14, 0.05, false),
     AUTOCLICK_CPS("autoclick-cps", "AutoClicker-CPS", 5, 14, 0.50, true),
@@ -21,7 +23,9 @@ public enum Check {
     ELYTRA_TRACK("elytra-track", "ElytraTarget-Track", 3, 8, 0.20, true),
     ELYTRA_SPEED("elytra-speed", "ElytraFly-Speed", 3, 8, 0.30, true),
     ELYTRA_HOVER("elytra-hover", "ElytraFly-Hover", 3, 8, 0.30, true),
-    CRITICALS("criticals", "Criticals", 3, 8, 0.20, true);
+    CRITICALS("criticals", "Criticals", 3, 8, 0.20, true),
+    // Birden fazla zayif kanitin birlesimi (dogrudan flag edilmez, ceza ismi olarak kullanilir)
+    CORRELATION("correlation", "KillAura-Korelasyon", 1, 1, 0.0, true);
 
     public final String id;
     public final String punishName;

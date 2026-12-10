@@ -2,6 +2,9 @@ package com.leopar.ac;
 
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -15,6 +18,9 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
 import org.bukkit.util.Vector;
 
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 
 /** Rotasyon (GCD, smooth, snap) ve Elytra (target, speed, hover) kontrolleri. */
@@ -61,6 +67,11 @@ public final class MovementListener implements Listener {
         boolean combat = now - d.lastAttack < 3000;
         double dyaw = MathUtil.normYaw(to.getYaw() - from.getYaw());
         double dpitch = to.getPitch() - from.getPitch();
+
+        // Hedefe orantili donus (Leopar Client aura imzasi): combat'tan bagimsiz, her donuste
+        if (vm.enabled(Check.AIM_LERP) && (Math.abs(dyaw) > 0.3 || Math.abs(dpitch) > 0.3)) {
+            lerpCheck(p, d, from, dyaw, dpitch, now);
+        }
 
         // Snap: hedefe sert donus -> vurus -> geri donus
         if (d.snapTime > 0) {
@@ -140,10 +151,10 @@ public final class MovementListener implements Listener {
         if (rot) trackTarget(p, d, to, h);
     }
 
-    /** ElytraTarget: hizli ucarken hareket eden hedefe sabit kilitli kalan bakis. */
+    /** ElytraTarget: hizli ucarken hareket eden hedefe tam (0.3 derece altinda) kilitli kalan bakis. */
     private void trackTarget(Player p, PlayerData d, Location to, double h) {
         Player best = null;
-        double bd = 1600.0;
+        double bd = 4096.0;
         Location pl = p.getLocation();
         for (Player o : p.getWorld().getPlayers()) {
             if (o == p || o.getGameMode() == GameMode.SPECTATOR || !p.canSee(o)) continue;
@@ -153,19 +164,21 @@ public final class MovementListener implements Listener {
                 best = o;
             }
         }
-        if (best == null || h < 0.5) {
+        if (best == null || h < 0.5 || d.prevEye == null) {
             d.trackTicks = 0;
             d.lastLos = null;
             return;
         }
 
-        Vector eye = to.toVector().add(new Vector(0, p.getEyeHeight(), 0));
-        Vector los = best.getBoundingBox().getCenter().subtract(eye);
-        double err = MathUtil.angle(MathUtil.dir(to.getYaw(), to.getPitch()), los);
+        Vector eye = d.prevEye;
+        double[][] path = pathFor(best);
+        double err = AimMath.minLookError(eye.getX(), eye.getY(), eye.getZ(), to.getYaw(), to.getPitch(),
+                path, path.length, 0.1, null);
+        Vector los = new Vector(path[0][0] - eye.getX(), path[0][1] - eye.getY(), path[0][2] - eye.getZ());
         boolean same = best.getEntityId() == d.trackTargetId;
         d.trackTargetId = best.getEntityId();
         double losRate = (d.lastLos != null && same) ? MathUtil.angle(d.lastLos, los) : 0.0;
-        d.lastLos = los.clone();
+        d.lastLos = los;
 
         if (err < vm.trackError && losRate > vm.trackLosRate) {
             if (++d.trackTicks >= vm.trackTicks) {
@@ -173,9 +186,106 @@ public final class MovementListener implements Listener {
                         "kilit hata=%.2f los=%.2f hiz=%.2f", err, losRate, h));
                 d.trackTicks = vm.trackTicks / 2;
             }
-        } else if (err > vm.trackError * 2.5) {
+        } else if (err > vm.trackError * 4.0) {
             d.trackTicks = Math.max(0, d.trackTicks - 2);
         }
+    }
+
+    /**
+     * Donus, "beklenen = hata * faktor" kuralina uyuyor mu? Yakindaki en yakin 2 canli varlik denenir
+     * (oyuncu ve mob). Istemci gecikmesi icin hedefin gecmis konumlari taranir.
+     */
+    private void lerpCheck(Player p, PlayerData d, Location from, double dyaw, double dpitch, long now) {
+        if (d.prevEye == null) return;
+        List<Entity> cs = candidates(p, d, now);
+        if (cs.isEmpty()) {
+            d.lerpStreak = 0;
+            return;
+        }
+        Vector eye = d.prevEye;
+        int state = AimMath.NO_INFO;
+        double lag = 0;
+        double fac = 0;
+        double[] out = new double[4];
+        outer:
+        for (Entity e : cs) {
+            if (!e.isValid()) continue;
+            double[][] path = pathFor(e);
+            for (double f : vm.lerpFactors) {
+                int st = AimMath.lerp(eye.getX(), eye.getY(), eye.getZ(), from.getYaw(), from.getPitch(),
+                        dyaw, dpitch, path, path.length, f, vm.lerpMaxTurn, out);
+                if (st == AimMath.MATCH) {
+                    state = st;
+                    lag = out[0];
+                    fac = f;
+                    break outer;
+                }
+                if (st == AimMath.MISMATCH) state = st;
+            }
+        }
+        if (state == AimMath.MATCH) {
+            if (d.lerpStreak > 0 && Math.abs(lag - d.lerpLag) > 1.5) d.lerpStreak = 0;
+            d.lerpStreak++;
+            d.lerpLag = lag;
+            if (d.lerpStreak >= vm.lerpStreak) {
+                vm.flag(p, Check.AIM_LERP, 2.0, String.format(Locale.ROOT,
+                        "orantili donus k=%.2f seri=%d lag=%.1ft", fac, d.lerpStreak, lag));
+                d.lerpStreak = vm.lerpStreak / 2;
+            }
+        } else if (state == AimMath.MISMATCH) {
+            d.lerpStreak = 0;
+        }
+    }
+
+    private List<Entity> candidates(Player p, PlayerData d, long now) {
+        if (d.cands != null && now - d.candTime < 150) return d.cands;
+        Vector eye = d.prevEye;
+        Entity e1 = null;
+        Entity e2 = null;
+        double d1 = Double.MAX_VALUE;
+        double d2 = Double.MAX_VALUE;
+        for (Entity e : p.getNearbyEntities(4.5, 4.5, 4.5)) {
+            if (!(e instanceof LivingEntity) || e instanceof ArmorStand) continue;
+            if (e instanceof Player o && (o.getGameMode() == GameMode.SPECTATOR || !p.canSee(o))) continue;
+            double ds = e.getBoundingBox().getCenter().distanceSquared(eye);
+            if (ds < d1) {
+                e2 = e1;
+                d2 = d1;
+                e1 = e;
+                d1 = ds;
+            } else if (ds < d2) {
+                e2 = e;
+                d2 = ds;
+            }
+        }
+        List<Entity> out = new ArrayList<>(2);
+        if (e1 != null) out.add(e1);
+        if (e2 != null) out.add(e2);
+        d.cands = out;
+        d.candTime = now;
+        return out;
+    }
+
+    /** path[k] = hedefin k tick onceki merkezi. Oyuncular icin gercek gecmis, moblar icin hizdan turetilir. */
+    private double[][] pathFor(Entity e) {
+        PlayerData td = (e instanceof Player) ? vm.peek(e.getUniqueId()) : null;
+        if (td != null && td.history.size() >= 2) {
+            int n = Math.min(9, td.history.size());
+            double[][] path = new double[n][];
+            Iterator<PlayerData.Snap> it = td.history.descendingIterator();
+            for (int k = 0; k < n; k++) {
+                Vector c = it.next().box().getCenter();
+                path[k] = new double[]{c.getX(), c.getY(), c.getZ()};
+            }
+            return path;
+        }
+        Vector c = e.getBoundingBox().getCenter();
+        Vector v = e.getVelocity();
+        double[][] path = new double[9][];
+        for (int k = 0; k < 9; k++) {
+            path[k] = new double[]{c.getX() - v.getX() * k, c.getY() - v.getY() * k, c.getZ() - v.getZ() * k};
+        }
+        return path;
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

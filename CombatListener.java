@@ -59,7 +59,7 @@ public final class CombatListener implements Listener {
     }
 
     private boolean analyze(Player p, PlayerData d, Entity t, long now) {
-        boolean bad = false;
+        boolean bad = now < d.cancelUntil;   // aura/elytra imzasi yakalanan oyuncunun vuruslari etkisiz
         boolean targetIsPlayer = t instanceof Player;
         PlayerData td = targetIsPlayer ? vm.peek(t.getUniqueId()) : null;
 

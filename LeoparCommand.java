@@ -73,6 +73,7 @@ public final class LeoparCommand implements CommandExecutor, TabCompleter {
                     return true;
                 }
                 vm.data(t).vl.clear();
+                vm.resetOffenses(t.getUniqueId());
                 s.sendMessage(c("&a" + t.getName() + " ihlal sayaclari sifirlandi."));
             }
             case "reload" -> {
