@@ -87,4 +87,5 @@ checks:
   elytra-track:      {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.20, punish: true}
   elytra-speed:      {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.30, punish: true}
   elytra-hover:      {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.30, punish: true}
+  velocity:          {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.20, punish: false}
   criticals:         {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.20, punish: true}

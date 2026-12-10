@@ -134,6 +134,10 @@ public final class CombatListener implements Listener {
         Vector center = boxes.get(0).getCenter();
         double err = MathUtil.angle(MathUtil.dir(ys[0], ps[0]), center.clone().subtract(eye));
         double tSpeed = targetSpeed(t, td);
+        if (vm.isRecording(p.getUniqueId())) {
+            vm.rec(p.getUniqueId(), String.format(Locale.ROOT, "A,%d,%d,%d,%.3f,%.3f,%.3f,%d",
+                    now, t.getEntityId(), targetIsPlayer ? 1 : 0, min, err, tSpeed, p.isGliding() ? 1 : 0));
+        }
 
         if (p.isGliding()) {
             // ElytraTarget: yuksek hizda ust uste kusursuz nisan

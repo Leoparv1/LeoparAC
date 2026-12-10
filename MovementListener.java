@@ -1,6 +1,9 @@
 package com.leopar.ac;
 
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
+import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.Location;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
@@ -48,6 +51,12 @@ public final class MovementListener implements Listener {
         d.ySpeed = dy;
         d.prevEye = from.toVector().add(new Vector(0, p.getEyeHeight(), 0));
         d.pushRot(to.getYaw(), to.getPitch());
+        if (vm.isRecording(p.getUniqueId())) {
+            vm.rec(p.getUniqueId(), String.format(Locale.ROOT, "M,%d,%.5f,%.5f,%.5f,%.5f,%.4f,%.4f,%.4f,%d,%d",
+                    now, to.getYaw(), to.getPitch(), MathUtil.normYaw(to.getYaw() - from.getYaw()),
+                    to.getPitch() - from.getPitch(), to.getX(), to.getY(), to.getZ(),
+                    p.isGliding() ? 1 : 0, p.getPing()));
+        }
 
         if (!vm.shouldCheck(p)) return;
         if (now - d.lastTeleport < 1500 || p.isInsideVehicle()) return;
@@ -295,6 +304,7 @@ public final class MovementListener implements Listener {
         d.pitchSamples.clear();
         d.yawDeltas.clear();
         d.snapTime = 0;
+        d.kbMag = 0;
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -307,18 +317,64 @@ public final class MovementListener implements Listener {
         vm.data(e.getPlayer()).lastBoost = System.currentTimeMillis();
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onVelocity(PlayerVelocityEvent e) {
-        vm.data(e.getPlayer()).lastVelocity = System.currentTimeMillis();
+        Player p = e.getPlayer();
+        PlayerData d = vm.data(p);
+        long now = System.currentTimeMillis();
+        d.lastVelocity = now;
+        Vector v = e.getVelocity();
+        vm.rec(p.getUniqueId(), String.format(Locale.ROOT, "V,%d,%.4f,%.4f,%.4f", now, v.getX(), v.getY(), v.getZ()));
+
+        double h0 = Math.hypot(v.getX(), v.getZ());
+        if (h0 < 0.2 || !vm.enabled(Check.VELOCITY) || !vm.shouldCheck(p)) return;
+        double ux = v.getX() / h0;
+        double uz = v.getZ() / h0;
+        if (!kbEligible(p, d, now, ux, uz)) {
+            d.kbMag = 0;
+            return;
+        }
+        d.kbX = ux;
+        d.kbZ = uz;
+        d.kbMag = h0;
+        d.kbStart = now + Math.max(0, p.getPing() - 60);
+        d.kbEnd = d.kbStart + 450;
+        d.kbBest = -10.0;
+        d.kbSamples = 0;
+    }
+
+    /** Knockback'in engellenebilecegi durumlar (su, orumcek agi, duvar, ucus vb.) disarida birakilir. */
+    private boolean kbEligible(Player p, PlayerData d, long now, double ux, double uz) {
+        if (now - d.lastTeleport < 1500 || now - d.lastBoost < 1500) return false;
+        if (p.isGliding() || p.isFlying() || p.getAllowFlight() || p.isInsideVehicle()) return false;
+        if (p.isInWater() || p.isBlocking() || p.isDead() || p.isSleeping()) return false;
+        Location l = p.getLocation();
+        for (double dy : new double[]{0.0, 1.0}) {
+            Material m = l.clone().add(0, dy, 0).getBlock().getType();
+            if (m == Material.COBWEB || m == Material.LAVA || m == Material.POWDER_SNOW || m == Material.SWEET_BERRY_BUSH
+                    || m == Material.SCAFFOLDING || m == Material.HONEY_BLOCK || Tag.CLIMBABLE.isTagged(m)) return false;
+        }
+        Vector dir = new Vector(ux, 0, uz);
+        for (double h : new double[]{0.3, 1.2}) {
+            Location start = l.clone().add(0, h, 0);
+            if (p.getWorld().rayTraceBlocks(start, dir, 1.5, FluidCollisionMode.NEVER, true) != null) return false;
+        }
+        return true;
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent e) {
-        vm.data(e.getPlayer());
+        PlayerData d = vm.data(e.getPlayer());
+        if (vm.discord().isEnabled()) vm.discord().join(vm.discord().snap(e.getPlayer(), d));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent e) {
-        vm.remove(e.getPlayer().getUniqueId());
+        Player p = e.getPlayer();
+        PlayerData d = vm.data(p);
+        if (vm.discord().isEnabled()) {
+            vm.discord().quit(vm.discord().snap(p, d), System.currentTimeMillis() - d.joinTime, d.alertCount, vm.vlSummary(d));
+        }
+        vm.remove(p.getUniqueId());
     }
 }

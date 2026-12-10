@@ -5,6 +5,8 @@ import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import org.bukkit.util.Vector;
+
 import java.util.ArrayDeque;
 
 public final class LeoparAC extends JavaPlugin {
@@ -28,8 +30,19 @@ public final class LeoparAC extends JavaPlugin {
 
         getServer().getScheduler().runTaskTimer(this, this::tick, 1L, 1L);
         getServer().getScheduler().runTaskTimer(this, this::secondTick, 20L, 20L);
+        getServer().getScheduler().runTaskTimerAsynchronously(this, vm::flushRecords, 20L, 20L);
 
         getLogger().info("LeoparAC aktif | mod: " + (vm.punishMode ? "punish" : "alert-only"));
+        vm.discord().status("LeoparAC baslatildi | mod: " + (vm.punishMode ? "punish" : "alert-only"));
+    }
+
+    @Override
+    public void onDisable() {
+        if (vm != null) {
+            vm.flushRecords();
+            vm.discord().status("LeoparAC kapatildi");
+            vm.discord().shutdown();
+        }
     }
 
     /** Her tick: hedef olarak konum gecmisini tut (lag compensation). */
@@ -39,7 +52,27 @@ public final class LeoparAC extends JavaPlugin {
             PlayerData d = vm.data(p);
             d.history.addLast(new PlayerData.Snap(now, p.getBoundingBox().clone()));
             while (!d.history.isEmpty() && now - d.history.peekFirst().time() > 1500) d.history.removeFirst();
+            velocityTick(p, d, now);
         }
+    }
+
+    /** Knockback sonrasi ilk 450ms'de oyuncunun KB yonundeki en iyi tick basina hareketi olculur. */
+    private void velocityTick(Player p, PlayerData d, long now) {
+        Vector pos = p.getLocation().toVector();
+        if (d.kbMag > 0) {
+            if (now > d.kbEnd) {
+                if (d.kbSamples >= 5 && d.kbBest < 0.35 * d.kbMag && vm.shouldCheck(p)) {
+                    vm.flag(p, Check.VELOCITY, 1.5, String.format(java.util.Locale.ROOT,
+                            "kb=%.2f en iyi tepki=%.2f", d.kbMag, Math.max(0.0, d.kbBest)));
+                }
+                d.kbMag = 0;
+            } else if (now >= d.kbStart && d.lastTickPos != null) {
+                double proj = (pos.getX() - d.lastTickPos.getX()) * d.kbX + (pos.getZ() - d.lastTickPos.getZ()) * d.kbZ;
+                d.kbBest = Math.max(d.kbBest, proj);
+                d.kbSamples++;
+            }
+        }
+        d.lastTickPos = pos;
     }
 
     /** Her saniye: VL azalt, TPS guncelle, NoSwing kontrolu. */

@@ -41,6 +41,7 @@ public final class ViolationManager {
     public String directReason = "@Leopar";
     public String cmdTemp = "tempban %player% %duration% %reason%";
     public String cmdPerm = "ban %player% %reason%";
+    private DiscordLogger discord;
     private File offensesFile;
     private YamlConfiguration offenses;
 
@@ -81,6 +82,7 @@ public final class ViolationManager {
         reload();
         offensesFile = new File(plugin.getDataFolder(), "offenses.yml");
         offenses = YamlConfiguration.loadConfiguration(offensesFile);
+        discord = new DiscordLogger(plugin);
     }
 
     public void reload() {
@@ -139,6 +141,21 @@ public final class ViolationManager {
                     c.getBoolean(k + "punish", ch.punishable) ? 1 : 0
             });
         }
+        if (discord != null) discord.reload();
+    }
+
+    public DiscordLogger discord() {
+        return discord;
+    }
+
+    /** Oyuncunun aktif ihlallerini "check  VL" satirlari olarak verir. */
+    public String vlSummary(PlayerData d) {
+        StringBuilder sb = new StringBuilder();
+        for (Map.Entry<Check, Double> en : d.vl.entrySet()) {
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(String.format(Locale.ROOT, "%-22s %.1f", en.getKey().punishName, en.getValue()));
+        }
+        return sb.toString();
     }
 
     public PlayerData data(Player p) {
@@ -235,6 +252,12 @@ public final class ViolationManager {
         }
         Bukkit.getConsoleSender().sendMessage(msg);
         log(String.format(Locale.ROOT, "ALERT | %s | %s | VL %.1f | %s | ping %d", p.getName(), c.punishName, v, info, p.getPing()));
+
+        d.alertCount++;
+        d.addRecent(String.format(Locale.ROOT, "%s %s VL%.1f %s", java.time.LocalTime.now().withNano(0), c.punishName, v, info));
+        if (discord.wantsAlert(p.getUniqueId(), c)) {
+            discord.alert(discord.snap(p, d), c, v, cfg.get(c)[2], info);
+        }
     }
 
     private void punish(Player p, Check c, PlayerData d, double v, boolean punishable) {
@@ -249,6 +272,9 @@ public final class ViolationManager {
             return;
         }
 
+        final String history = vlSummary(d);                       // temizlemeden once: ban aninin gecmisi
+        final String recent = String.join("\n", d.recentAlerts);
+        final DiscordLogger.Snap snap = discord.isEnabled() ? discord.snap(p, d) : null;
         d.vl.clear();
         final String name = p.getName();
         final UUID id = p.getUniqueId();
@@ -258,24 +284,35 @@ public final class ViolationManager {
         log("PUNISH | " + name + " | " + check + " | VL " + vlText);
 
         Bukkit.getScheduler().runTask(plugin, () -> {
+            String method;
+            String used;
+            int offenseNo = 0;
             if (punishMethod.equals("direct")) {
-                directBan(name, id, check);
-                return;
+                used = directBan(name, id, check);
+                method = "direct";
+                offenseNo = offenses.getInt(id.toString(), 0);
+            } else {
+                String cmd = punishCommand
+                        .replace("%player%", name)
+                        .replace("%check%", check)
+                        .replace("%vl%", vlText);
+                boolean ok = Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
+                if (ok || !punishMethod.equals("auto")) {
+                    used = cmd;
+                    method = "skript";
+                } else {
+                    plugin.getLogger().warning("'" + cmd + "' calismadi (Skript yuklu degil mi?), dogrudan tempban'a geciliyor.");
+                    used = directBan(name, id, check);
+                    method = "direct (yedek)";
+                    offenseNo = offenses.getInt(id.toString(), 0);
+                }
             }
-            String cmd = punishCommand
-                    .replace("%player%", name)
-                    .replace("%check%", check)
-                    .replace("%vl%", vlText);
-            boolean ok = Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
-            if (!ok && punishMethod.equals("auto")) {
-                plugin.getLogger().warning("'" + cmd + "' calismadi (Skript yuklu degil mi?), dogrudan tempban'a geciliyor.");
-                directBan(name, id, check);
-            }
+            if (snap != null) discord.punish(snap, c, v, method, used, offenseNo, history, recent);
         });
     }
 
     /** AdvancedBan'a dogrudan tempban/ban gonderir; tekrar suclarda sure kademeli artar. */
-    private void directBan(String name, UUID id, String check) {
+    private String directBan(String name, UUID id, String check) {
         int n = offenses.getInt(id.toString(), 0) + 1;
         offenses.set(id.toString(), n);
         try {
@@ -294,6 +331,68 @@ public final class ViolationManager {
         plugin.getLogger().warning("DOGRUDAN BAN (#" + n + "): " + cmd);
         log("BAN | " + name + " | #" + n + " | " + cmd);
         Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
+        return cmd;
+    }
+
+    // --- Telemetri: /lac record <oyuncu> ---
+    private final Map<UUID, StringBuffer> recBuf = new ConcurrentHashMap<>();
+    private final Map<UUID, java.nio.file.Path> recPath = new ConcurrentHashMap<>();
+
+    public boolean isRecording(UUID id) {
+        return recBuf.containsKey(id);
+    }
+
+    public void rec(UUID id, String line) {
+        StringBuffer sb = recBuf.get(id);
+        if (sb != null) sb.append(line).append('\n');
+    }
+
+    /** @return true: kayit basladi, false: kayit durdu */
+    public boolean toggleRecord(Player p) {
+        UUID id = p.getUniqueId();
+        if (recBuf.containsKey(id)) {
+            flushRecords();
+            recBuf.remove(id);
+            recPath.remove(id);
+            return false;
+        }
+        try {
+            File dir = new File(plugin.getDataFolder(), "records");
+            dir.mkdirs();
+            String stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+            java.nio.file.Path path = new File(dir, p.getName() + "-" + stamp + ".csv").toPath();
+            Files.writeString(path, "# M=hareket(zaman,yaw,pitch,dyaw,dpitch,x,y,z,elytra,ping) A=vurus(zaman,hedefId,oyuncuMu,mesafe,aciHatasi,hedefHizi,elytra) S=swing V=velocity\n",
+                    StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            recPath.put(id, path);
+            recBuf.put(id, new StringBuffer());
+        } catch (IOException e) {
+            plugin.getLogger().warning("Kayit dosyasi acilamadi: " + e.getMessage());
+        }
+        return recBuf.containsKey(id);
+    }
+
+    public String recordFile(UUID id) {
+        java.nio.file.Path p = recPath.get(id);
+        return p == null ? "-" : "plugins/LeoparAC/records/" + p.getFileName();
+    }
+
+    public void flushRecords() {
+        for (Map.Entry<UUID, StringBuffer> en : recBuf.entrySet()) {
+            StringBuffer sb = en.getValue();
+            java.nio.file.Path path = recPath.get(en.getKey());
+            if (path == null) continue;
+            String text;
+            synchronized (sb) {
+                if (sb.length() == 0) continue;
+                text = sb.toString();
+                sb.setLength(0);
+            }
+            try {
+                Files.writeString(path, text, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            } catch (IOException ignored) {
+                // kayit yazilamazsa oyun etkilenmesin
+            }
+        }
     }
 
     public void resetOffenses(UUID id) {

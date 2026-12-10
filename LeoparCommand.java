@@ -29,7 +29,7 @@ public final class LeoparCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
         if (a.length == 0) {
-            s.sendMessage(c("&cLeoparAC &7- /lac alerts | vl <oyuncu> | reset <oyuncu> | reload | status"));
+            s.sendMessage(c("&cLeoparAC &7- /lac alerts | vl <oyuncu> | reset <oyuncu> | record <oyuncu> | discord test | reload | status"));
             return true;
         }
         switch (a[0].toLowerCase(Locale.ROOT)) {
@@ -76,6 +76,28 @@ public final class LeoparCommand implements CommandExecutor, TabCompleter {
                 vm.resetOffenses(t.getUniqueId());
                 s.sendMessage(c("&a" + t.getName() + " ihlal sayaclari sifirlandi."));
             }
+            case "record" -> {
+                if (a.length < 2) {
+                    s.sendMessage(c("&7Kullanim: /lac record <oyuncu> (ayni komut kaydi durdurur)"));
+                    return true;
+                }
+                Player t = Bukkit.getPlayerExact(a[1]);
+                if (t == null) {
+                    s.sendMessage(c("&cOyuncu cevrimdisi."));
+                    return true;
+                }
+                boolean on = vm.toggleRecord(t);
+                s.sendMessage(c(on ? "&aKayit basladi: &f" + vm.recordFile(t.getUniqueId()) : "&eKayit durdu ve dosyaya yazildi."));
+            }
+            case "discord" -> {
+                if (a.length >= 2 && a[1].equalsIgnoreCase("test")) {
+                    boolean ok = vm.discord().test(s.getName());
+                    s.sendMessage(c(ok ? "&aDiscord test mesaji kuyruga alindi, birkac saniye icinde kanalda gorunmeli."
+                            : "&cDiscord kapali ya da webhook gecersiz. discord.yml'i kontrol et (enabled: true, webhook-url)."));
+                } else {
+                    s.sendMessage(c("&7Kullanim: /lac discord test"));
+                }
+            }
             case "reload" -> {
                 plugin.reloadConfig();
                 vm.reload();
@@ -95,10 +117,10 @@ public final class LeoparCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
-            for (String x : new String[]{"alerts", "vl", "reset", "reload", "status"}) {
+            for (String x : new String[]{"alerts", "vl", "reset", "record", "discord", "reload", "status"}) {
                 if (x.startsWith(a[0].toLowerCase(Locale.ROOT))) out.add(x);
             }
-        } else if (a.length == 2 && (a[0].equalsIgnoreCase("vl") || a[0].equalsIgnoreCase("reset"))) {
+        } else if (a.length == 2 && (a[0].equalsIgnoreCase("vl") || a[0].equalsIgnoreCase("reset") || a[0].equalsIgnoreCase("record"))) {
             for (Player p : Bukkit.getOnlinePlayers()) {
                 if (p.getName().toLowerCase(Locale.ROOT).startsWith(a[1].toLowerCase(Locale.ROOT))) out.add(p.getName());
             }

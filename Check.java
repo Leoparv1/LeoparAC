@@ -25,6 +25,8 @@ public enum Check {
     ELYTRA_HOVER("elytra-hover", "ElytraFly-Hover", 3, 8, 0.30, true),
     CRITICALS("criticals", "Criticals", 3, 8, 0.20, true),
     // Birden fazla zayif kanitin birlesimi (dogrudan flag edilmez, ceza ismi olarak kullanilir)
+    // Anti-knockback: sert vurusa tepki vermeyen oyuncu (deneysel, varsayilan sadece uyari)
+    VELOCITY("velocity", "Velocity", 3, 8, 0.20, false),
     CORRELATION("correlation", "KillAura-Korelasyon", 1, 1, 0.0, true);
 
     public final String id;

@@ -19,6 +19,8 @@ public final class PlayerData {
     public final EnumMap<Check, Double> vl = new EnumMap<>(Check.class);
     public final EnumMap<Check, Long> lastAlert = new EnumMap<>(Check.class);
     public long lastPunish;
+    public int alertCount;
+    public final ArrayDeque<String> recentAlerts = new ArrayDeque<>();
     public long cancelUntil;
     public boolean bypass;
     public long nextPermCheck;
@@ -66,6 +68,18 @@ public final class PlayerData {
     public boolean digging;
     public long lastSwing;
     public double lastClickT;
+    public final ArrayDeque<Integer> clickTicks = new ArrayDeque<>();
+
+    // velocity (anti-knockback)
+    public double kbX;
+    public double kbZ;
+    public double kbMag;
+    public long kbStart;
+    public long kbEnd;
+    public double kbBest;
+    public int kbSamples;
+    public Vector lastTickPos;
+
     public final ArrayDeque<Double> clicks = new ArrayDeque<>();
     public final ArrayDeque<Double> clickIntervals = new ArrayDeque<>();
 
@@ -74,6 +88,11 @@ public final class PlayerData {
 
     public PlayerData(UUID uuid) {
         this.uuid = uuid;
+    }
+
+    public void addRecent(String line) {
+        recentAlerts.addLast(line);
+        while (recentAlerts.size() > 10) recentAlerts.removeFirst();
     }
 
     public void pushRot(float yaw, float pitch) {
