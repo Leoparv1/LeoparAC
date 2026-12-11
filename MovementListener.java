@@ -133,7 +133,7 @@ public final class MovementListener implements Listener {
         boolean boosted = now - d.lastBoost < 4000 || now - d.lastVelocity < 2500;
 
         // Hiz limiti
-        if (h > vm.elytraMaxSpeed) {
+        if (h > vm.elytraMaxSpeed && now - d.lastVelocity >= 2500) {
             vm.flag(p, Check.ELYTRA_SPEED, 1.5, String.format(Locale.ROOT, "hiz=%.2f b/t", h));
         }
 
@@ -149,7 +149,7 @@ public final class MovementListener implements Listener {
 
         // Roketsiz, dusuk yatay hizla yukselme
         if (!boosted && dy > 0.06 && h < 0.35) {
-            if (++d.riseTicks >= 8) {
+            if (++d.riseTicks >= 10) {
                 vm.flag(p, Check.ELYTRA_HOVER, 1.5, "roketsiz yukselme");
                 d.riseTicks = 4;
             }

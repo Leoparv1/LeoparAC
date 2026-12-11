@@ -43,10 +43,10 @@ public final class CombatListener implements Listener {
         PlayerData d = vm.data(p);
         long now = System.currentTimeMillis();
 
-        d.digging = false;
         d.attackStamps.addLast(now);
+        ClickListener.click(vm, p, d);
 
-        boolean cancel = false;
+        int cancel = 0;
         try {
             if (vm.shouldCheck(p) && t instanceof LivingEntity && (t instanceof Player || vm.checkMobs)) {
                 cancel = analyze(p, d, t, now);
@@ -55,11 +55,14 @@ public final class CombatListener implements Listener {
             d.lastAttack = now;
             d.lastTargetId = t.getEntityId();
         }
-        if (cancel && vm.cancelHits) e.setCancelled(true);
+        if (cancel == 2 || (cancel == 1 && vm.cancelHits)) e.setCancelled(true);
     }
 
-    private boolean analyze(Player p, PlayerData d, Entity t, long now) {
-        boolean bad = now < d.cancelUntil;   // aura/elytra imzasi yakalanan oyuncunun vuruslari etkisiz
+    /** @return 0: temiz, 1: supheli (cancel-hits aciksa iptal), 2: imza yakalandi (her zaman iptal) */
+    private int analyze(Player p, PlayerData d, Entity t, long now) {
+        boolean forced = now < d.cancelUntil;   // aura/elytra imzasi yakalanan oyuncunun vuruslari etkisiz
+        boolean bad = false;
+        boolean blatant = false;
         boolean targetIsPlayer = t instanceof Player;
         PlayerData td = targetIsPlayer ? vm.peek(t.getUniqueId()) : null;
 
@@ -88,6 +91,7 @@ public final class CombatListener implements Listener {
             double add = 1.0 + Math.min(3.0, (min - limit) * 2.0);
             vm.flag(p, Check.REACH, add, String.format(Locale.ROOT, "reach=%.2f limit=%.2f", min, limit));
             bad = true;
+            if (min > limit + 1.0) blatant = true;
         }
 
         // Mevcut + onceki rotasyonlar (paket gecikmesi icin)
@@ -106,8 +110,11 @@ public final class CombatListener implements Listener {
         if (min < 6.0 && !looksAt(eye, prevEye, ys, ps, boxes)) {
             Vector los = boxes.get(0).getCenter().subtract(eye);
             double off = MathUtil.angle(MathUtil.dir(ys[0], ps[0]), los);
-            vm.flag(p, Check.ANGLE, off > 30 ? 2.5 : 1.0, String.format(Locale.ROOT, "hitbox kacirdi, aci=%.1f", off));
+            // arkadan / yandan vurus: aci ne kadar buyukse o kadar agir
+            double w = off > 60 ? 5.0 : (off > 30 ? 2.5 : 1.0);
+            vm.flag(p, Check.ANGLE, w, String.format(Locale.ROOT, "hitbox kacirdi, aci=%.1f", off));
             bad = true;
+            if (off > 45) blatant = true;
         }
 
         // 4) Wall: arada blok varken vurus
@@ -117,7 +124,8 @@ public final class CombatListener implements Listener {
         }
 
         // 5) Multi aura
-        if (d.lastTargetId != -1 && d.lastTargetId != t.getEntityId() && now - d.lastAttack < 40) {
+        boolean lowPing = p.getPing() < 150;   // yuksek pingde paketler birikip ayni tick'te islenebilir
+        if (lowPing && d.lastTargetId != -1 && d.lastTargetId != t.getEntityId() && now - d.lastAttack < 40) {
             vm.flag(p, Check.MULTI, 1.5, "ayni tick farkli hedef");
             bad = true;
         }
@@ -125,7 +133,7 @@ public final class CombatListener implements Listener {
         while (!d.recentTargets.isEmpty() && now - d.recentTargets.peekFirst()[0] > 350) d.recentTargets.removeFirst();
         Set<Long> ids = new HashSet<>();
         for (long[] r : d.recentTargets) ids.add(r[1]);
-        if (ids.size() >= 3) {
+        if (lowPing && ids.size() >= 3) {
             vm.flag(p, Check.MULTI, 2.0, "350ms'de " + ids.size() + " farkli hedef");
             bad = true;
         }
@@ -180,7 +188,7 @@ public final class CombatListener implements Listener {
             d.critBuffer = Math.max(0.0, d.critBuffer - 0.25);
         }
 
-        return bad;
+        return (forced || blatant) ? 2 : (bad ? 1 : 0);
     }
 
     private List<BoundingBox> candidateBoxes(Entity t, PlayerData td, Player p, long now) {

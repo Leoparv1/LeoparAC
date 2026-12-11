@@ -24,7 +24,7 @@ direct-ban:
   command-perm: "ban %player% %reason%"
 
 # Zayif kanitlari birlestir: Aim-GCD + baska nisan imzasi veya 4+ farkli check = ban
-correlation: true
+correlation: false
 
 # plugins/LeoparAC/leoparac-log.txt dosyasina uyari/ban kaniti yazar
 log-to-file: true
@@ -42,7 +42,7 @@ join-grace-seconds: 3
 check-mobs: false
 
 # true: reach/angle/wall/multi/inventory ihlali olan vurusu iptal et (hile etkisiz kalir)
-cancel-hits: true
+cancel-hits: false
 
 debug: false
 
@@ -51,7 +51,10 @@ settings:
   reach-tolerance: 0.18
   angle-expand: 0.25
   lag-compensation-extra-ms: 120
-  max-cps: 22
+  max-cps: 26
+  # Bu pingin ustundeki oyuncular icin kontroller kapali (paketler toplu geldigi icin olcum guvenilmez)
+  max-ping: 450
+  click-max-ping: 300
   autoclick-min-stddev-ms: 6.0
   snap-degrees: 35.0
   aimlock-mean-error: 1.4
@@ -77,15 +80,15 @@ checks:
   noswing:           {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.30, punish: true}
   inventory:         {enabled: true, alert-vl: 3, punish-vl: 7,  decay-per-second: 0.20, punish: true}
   aimlock:           {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.15, punish: true}
-  aimsmooth:         {enabled: true, alert-vl: 3, punish-vl: 9,  decay-per-second: 0.20, punish: true}
-  aimsnap:           {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.20, punish: true}
+  aimsmooth:         {enabled: true, alert-vl: 3, punish-vl: 9,  decay-per-second: 0.20, punish: false}
+  aimsnap:           {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.20, punish: false}
   aimlerp:           {enabled: true, alert-vl: 2, punish-vl: 6,  decay-per-second: 0.10, punish: true}
   aimgcd:            {enabled: true, alert-vl: 4, punish-vl: 14, decay-per-second: 0.05, punish: false}
-  autoclick-cps:     {enabled: true, alert-vl: 5, punish-vl: 14, decay-per-second: 0.50, punish: true}
-  autoclick-pattern: {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.10, punish: true}
-  elytra-aim:        {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.15, punish: true}
+  autoclick-cps:     {enabled: true, alert-vl: 5, punish-vl: 14, decay-per-second: 0.50, punish: false}
+  autoclick-pattern: {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.10, punish: false}
+  elytra-aim:        {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.15, punish: false}
   elytra-track:      {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.20, punish: true}
   elytra-speed:      {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.30, punish: true}
   elytra-hover:      {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.30, punish: true}
   velocity:          {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.20, punish: false}
-  criticals:         {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.20, punish: true}
+  criticals:         {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.20, punish: false}

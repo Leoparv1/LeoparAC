@@ -34,7 +34,7 @@ public final class ViolationManager {
 
     // ceza yontemi
     public String punishMethod = "auto";
-    public boolean correlation = true;
+    public boolean correlation = false;
     public boolean logToFile = true;
     public String[] directDurations = {"1d", "7d", "30d"};
     public int permAfter = 3;
@@ -47,7 +47,7 @@ public final class ViolationManager {
 
     // genel ayarlar
     public boolean punishMode = true;
-    public boolean cancelHits = true;
+    public boolean cancelHits = false;
     public boolean checkMobs = false;
     public boolean debug = false;
     public long graceMs = 3000;
@@ -62,7 +62,9 @@ public final class ViolationManager {
     public double reachTol = 0.18;
     public double angleExpand = 0.25;
     public double lagExtraMs = 120;
-    public double maxCps = 22;
+    public double maxCps = 26;
+    public int maxPing = 450;
+    public int clickMaxPing = 300;
     public double minClickStd = 6.0;
     public double snapDeg = 35.0;
     public double aimLockMean = 1.4;
@@ -95,10 +97,10 @@ public final class ViolationManager {
         minTps = c.getDouble("min-tps", 17.5);
         graceMs = (long) (c.getDouble("join-grace-seconds", 3) * 1000);
         checkMobs = c.getBoolean("check-mobs", false);
-        cancelHits = c.getBoolean("cancel-hits", true);
+        cancelHits = c.getBoolean("cancel-hits", false);
         debug = c.getBoolean("debug", false);
         punishMethod = c.getString("punish-method", "auto").toLowerCase(Locale.ROOT);
-        correlation = c.getBoolean("correlation", true);
+        correlation = c.getBoolean("correlation", false);
         logToFile = c.getBoolean("log-to-file", true);
         List<String> dl = c.getStringList("direct-ban.durations");
         directDurations = dl.isEmpty() ? new String[]{"1d", "7d", "30d"} : dl.toArray(new String[0]);
@@ -112,7 +114,9 @@ public final class ViolationManager {
         reachTol = c.getDouble(s + "reach-tolerance", 0.18);
         angleExpand = c.getDouble(s + "angle-expand", 0.25);
         lagExtraMs = c.getDouble(s + "lag-compensation-extra-ms", 120);
-        maxCps = c.getDouble(s + "max-cps", 22);
+        maxCps = c.getDouble(s + "max-cps", 26);
+        maxPing = c.getInt(s + "max-ping", 450);
+        clickMaxPing = c.getInt(s + "click-max-ping", 300);
         minClickStd = c.getDouble(s + "autoclick-min-stddev-ms", 6.0);
         snapDeg = c.getDouble(s + "snap-degrees", 35.0);
         aimLockMean = c.getDouble(s + "aimlock-mean-error", 1.4);
@@ -188,6 +192,7 @@ public final class ViolationManager {
         GameMode gm = p.getGameMode();
         if (gm == GameMode.CREATIVE || gm == GameMode.SPECTATOR) return false;
         if (!bedrockPrefix.isEmpty() && p.getName().startsWith(bedrockPrefix)) return false;
+        if (p.getPing() > maxPing) return false;   // asiri yuksek ping: olcumler guvenilmez
         if (now - d.joinTime < graceMs) return false;
         return tps >= minTps;
     }
