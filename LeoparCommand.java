@@ -29,7 +29,7 @@ public final class LeoparCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
         if (a.length == 0) {
-            s.sendMessage(c("&cLeoparAC &7- /lac alerts | vl <oyuncu> | reset <oyuncu> | record <oyuncu> | discord test | reload | status"));
+            s.sendMessage(c("&cLeoparAC &7- /lac alerts | vl <oyuncu> | reset <oyuncu> | record <oyuncu> | stats | unmute | discord test | reload | status"));
             return true;
         }
         switch (a[0].toLowerCase(Locale.ROOT)) {
@@ -56,10 +56,10 @@ public final class LeoparCommand implements CommandExecutor, TabCompleter {
                     s.sendMessage(c("&a" + t.getName() + " icin aktif ihlal yok."));
                     return true;
                 }
-                s.sendMessage(c("&c" + t.getName() + " &7ihlalleri:"));
-                for (Map.Entry<Check, Double> en : d.vl.entrySet()) {
-                    s.sendMessage(c(" &8- &f" + en.getKey().punishName + " &7= &e"
-                            + String.format(Locale.ROOT, "%.1f", en.getValue())));
+                s.sendMessage(c("&c" + t.getName() + " &7kanit puani: &e" + String.format(Locale.ROOT, "%.2f", vm.evidenceScore(d))
+                        + " &7(ban >= " + String.format(Locale.ROOT, "%.1f", vm.banScore) + ")"));
+                for (String line : vm.evidenceLines(d)) {
+                    s.sendMessage(c(" &8- &f" + line));
                 }
             }
             case "reset" -> {
@@ -98,6 +98,19 @@ public final class LeoparCommand implements CommandExecutor, TabCompleter {
                     s.sendMessage(c("&7Kullanim: /lac discord test"));
                 }
             }
+            case "stats" -> {
+                java.util.List<String> lines = vm.statsLines();
+                if (lines.isEmpty()) {
+                    s.sendMessage(c("&aHenuz hic uyari yok."));
+                } else {
+                    s.sendMessage(c("&cLeoparAC &7check istatistikleri (cok farkli oyuncu = yanlis pozitif belirtisi):"));
+                    for (String line : lines) s.sendMessage(c(" &8- &f" + line));
+                }
+            }
+            case "unmute" -> {
+                vm.unmuteAll();
+                s.sendMessage(c("&aOtomatik susturulan tum checkler tekrar acildi."));
+            }
             case "reload" -> {
                 plugin.reloadConfig();
                 vm.reload();
@@ -117,7 +130,7 @@ public final class LeoparCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
-            for (String x : new String[]{"alerts", "vl", "reset", "record", "discord", "reload", "status"}) {
+            for (String x : new String[]{"alerts", "vl", "reset", "record", "discord", "stats", "unmute", "reload", "status"}) {
                 if (x.startsWith(a[0].toLowerCase(Locale.ROOT))) out.add(x);
             }
         } else if (a.length == 2 && (a[0].equalsIgnoreCase("vl") || a[0].equalsIgnoreCase("reset") || a[0].equalsIgnoreCase("record"))) {

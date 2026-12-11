@@ -85,6 +85,18 @@ public final class LeoparAC extends JavaPlugin {
             PlayerData d = vm.data(p);
             prune(d.attackStamps, now - 3000);
             prune(d.swingStamps, now - 3000);
+
+            // ping dalgalanmasi: son 6 saniyede 120ms'den fazla oynadiysa 4 sn kontrol yapma
+            d.pingSamples.addLast(p.getPing());
+            if (d.pingSamples.size() > 6) d.pingSamples.removeFirst();
+            int mn = Integer.MAX_VALUE;
+            int mx = 0;
+            for (int x : d.pingSamples) {
+                mn = Math.min(mn, x);
+                mx = Math.max(mx, x);
+            }
+            if (d.pingSamples.size() >= 3 && mx - mn > vm.pingJitterLimit) d.unstableUntil = now + 4000;
+
             if (!vm.shouldCheck(p)) continue;
 
             int attacks = 0;

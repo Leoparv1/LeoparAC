@@ -24,8 +24,9 @@ events:
   join-quit: false      # giris ve cikis (cikista oturum ozeti)
   server-status: true   # plugin acildi / kapandi
 
-# Ayni oyuncu + ayni check icin en az kac saniyede bir Discord'a uyari gitsin (spam onlemi)
-alert-interval-seconds: 15
+# Ayni oyuncu + ayni check icin en az kac saniyede bir Discord'a uyari gitsin (spam onlemi).
+# Aradaki uyarilar bastirilir, sonraki mesajda "+N benzer uyari bastirildi" yazar.
+alert-interval-seconds: 60
 
 # Oyuncunun IP adresini de loga ekle (gizlilik icin kapali tut)
 include-ip: false

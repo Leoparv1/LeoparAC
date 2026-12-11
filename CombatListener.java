@@ -12,6 +12,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.BoundingBox;
@@ -59,6 +61,16 @@ public final class CombatListener implements Listener {
     }
 
     /** @return 0: temiz, 1: supheli (cancel-hits aciksa iptal), 2: imza yakalandi (her zaman iptal) */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onInvOpen(InventoryOpenEvent e) {
+        if (e.getPlayer() instanceof Player p) vm.data(p).invChange = System.currentTimeMillis();
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onInvClose(InventoryCloseEvent e) {
+        if (e.getPlayer() instanceof Player p) vm.data(p).invChange = System.currentTimeMillis();
+    }
+
     private int analyze(Player p, PlayerData d, Entity t, long now) {
         boolean forced = now < d.cancelUntil;   // aura/elytra imzasi yakalanan oyuncunun vuruslari etkisiz
         boolean bad = false;
@@ -68,7 +80,7 @@ public final class CombatListener implements Listener {
 
         // 1) Envanter acikken vurus (sandik, firin vb.)
         InventoryType it = p.getOpenInventory().getType();
-        if (it != InventoryType.CRAFTING && it != InventoryType.CREATIVE) {
+        if (it != InventoryType.CRAFTING && it != InventoryType.CREATIVE && now - d.invChange > 600) {
             vm.flag(p, Check.INVENTORY, 1.0, "inv=" + it.name());
             bad = true;
         }
@@ -85,6 +97,7 @@ public final class CombatListener implements Listener {
         }
         double tol = vm.reachTol;
         if (!targetIsPlayer) tol += 0.35;
+        tol += Math.min(0.35, p.getPing() / 1000.0 * 0.5);   // ping arttikca tolerans artar
         if (p.isGliding()) tol += Math.min(2.0, d.hSpeed);
         double limit = vm.reachMax + tol;
         if (min > limit) {
@@ -111,7 +124,7 @@ public final class CombatListener implements Listener {
             Vector los = boxes.get(0).getCenter().subtract(eye);
             double off = MathUtil.angle(MathUtil.dir(ys[0], ps[0]), los);
             // arkadan / yandan vurus: aci ne kadar buyukse o kadar agir
-            double w = off > 60 ? 5.0 : (off > 30 ? 2.5 : 1.0);
+            double w = off > 60 ? 5.0 : (off > 30 ? 2.5 : 0.5);
             vm.flag(p, Check.ANGLE, w, String.format(Locale.ROOT, "hitbox kacirdi, aci=%.1f", off));
             bad = true;
             if (off > 45) blatant = true;

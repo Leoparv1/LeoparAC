@@ -35,6 +35,7 @@ public final class DiscordLogger {
     private final LeoparAC plugin;
     private final ConcurrentLinkedDeque<Item> queue = new ConcurrentLinkedDeque<>();
     private final ConcurrentHashMap<String, Long> lastAlert = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Integer> suppressed = new ConcurrentHashMap<>();
     private volatile HttpClient http;
     private volatile long pauseUntil;
     private volatile long lastWarn;
@@ -118,9 +119,15 @@ public final class DiscordLogger {
         String key = id + ":" + c.id;
         long now = System.currentTimeMillis();
         Long last = lastAlert.get(key);
-        if (last != null && now - last < alertIntervalMs) return false;
+        if (last != null && now - last < alertIntervalMs) {
+            suppressed.merge(key, 1, Integer::sum);
+            return false;
+        }
         lastAlert.put(key, now);
-        if (lastAlert.size() > 2000) lastAlert.clear();
+        if (lastAlert.size() > 2000) {
+            lastAlert.clear();
+            suppressed.clear();
+        }
         return true;
     }
 
@@ -152,11 +159,13 @@ public final class DiscordLogger {
         f.add(0, fld("Check", "`" + c.punishName + "`", true));
         f.add(1, fld("VL", String.format(Locale.ROOT, "%.1f / %.1f", vl, punishVl), true));
         f.add(2, fld("Oyuncu", "`" + s.name() + "`", true));
-        enqueue(embed("Uyari: " + c.punishName + " - " + s.name(), 0xF39C12, info, f), "", false);
+        Integer sup = suppressed.remove(s.uuid() + ":" + c.id);
+        String desc = info + (sup == null ? "" : "\n(+" + sup + " benzer uyari son " + (alertIntervalMs / 1000) + " sn'de bastirildi)");
+        enqueue(embed("Uyari: " + c.punishName + " - " + s.name(), 0xF39C12, desc, f), "", false);
     }
 
     public void punish(Snap s, Check c, double vl, String method, String command, int offenseNo,
-                       String history, String recent) {
+                       String history, String recent, boolean applied) {
         if (!enabled || !evPunish) return;
         List<String[]> f = new ArrayList<>();
         f.add(fld("Oyuncu", "`" + s.name() + "`", true));
@@ -168,8 +177,13 @@ public final class DiscordLogger {
         f.add(fld("Ihlal gecmisi (ban aninda)", history.isEmpty() ? "-" : "```" + history + "```", false));
         f.add(fld("Son uyarilar", recent.isEmpty() ? "-" : "```" + recent + "```", false));
         String content = roleId.isEmpty() ? "" : "<@&" + roleId + ">";
-        enqueue(embed("CEZA: " + s.name() + " - " + c.punishName, 0xE74C3C,
-                "Oyuncuya ceza komutu calistirildi.", f), content, true);
+        if (applied) {
+            enqueue(embed("BAN: " + s.name() + " - " + c.punishName, 0xE74C3C,
+                    "Oyuncuya ceza komutu calistirildi.", f), content, true);
+        } else {
+            enqueue(embed("BAN OLURDU (ceza uygulanmadi): " + s.name() + " - " + c.punishName, 0xF39C12,
+                    "Kanit esigi asildi ama ceza uygulanmadi (" + method + ").", f), "", true);
+        }
     }
 
     public void join(Snap s) {

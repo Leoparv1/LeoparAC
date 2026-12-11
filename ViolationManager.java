@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -35,6 +36,29 @@ public final class ViolationManager {
     // ceza yontemi
     public String punishMethod = "auto";
     public boolean correlation = false;
+
+    // otomatik susturma: bir check kisa surede cok FARKLI oyuncuyu isaretlerse yanlis pozitiftir
+    public boolean autoMute = true;
+    public int autoMutePlayers = 8;
+    public long autoMuteWindowMs = 600000;
+    public long autoMuteDurationMs = 1800000;
+    public int pingJitterLimit = 120;
+
+    // kanit puani sistemi
+    public double banScore = 1.0;
+    public double reportScore = 0.6;
+    public double minStrongPower = 0.6;
+    public double powerCap = 1.5;
+    public double wStrong = 1.0;
+    public double wMedium = 0.7;
+    public double wWeak = 0.35;
+    public long confirmMs = 4000;
+    public int maxBansPerHour = 5;
+    private final java.util.ArrayDeque<Long> banTimes = new java.util.ArrayDeque<>();
+    private long lastRateWarn;
+    private final EnumMap<Check, Map<UUID, Long>> flaggers = new EnumMap<>(Check.class);
+    private final EnumMap<Check, Long> mutedUntil = new EnumMap<>(Check.class);
+    private final EnumMap<Check, Integer> alertTotals = new EnumMap<>(Check.class);
     public boolean logToFile = true;
     public String[] directDurations = {"1d", "7d", "30d"};
     public int permAfter = 3;
@@ -101,6 +125,20 @@ public final class ViolationManager {
         debug = c.getBoolean("debug", false);
         punishMethod = c.getString("punish-method", "auto").toLowerCase(Locale.ROOT);
         correlation = c.getBoolean("correlation", false);
+        autoMute = c.getBoolean("auto-mute.enabled", true);
+        autoMutePlayers = c.getInt("auto-mute.players", 8);
+        autoMuteWindowMs = (long) (c.getDouble("auto-mute.window-minutes", 10) * 60000);
+        autoMuteDurationMs = (long) (c.getDouble("auto-mute.mute-minutes", 30) * 60000);
+        pingJitterLimit = c.getInt("ping-jitter-limit", 120);
+        banScore = c.getDouble("evidence.ban-score", 1.0);
+        reportScore = c.getDouble("evidence.report-score", 0.6);
+        minStrongPower = c.getDouble("evidence.min-reliable-power", 0.6);
+        powerCap = c.getDouble("evidence.power-cap", 1.5);
+        wStrong = c.getDouble("evidence.weights.strong", 1.0);
+        wMedium = c.getDouble("evidence.weights.medium", 0.7);
+        wWeak = c.getDouble("evidence.weights.weak", 0.35);
+        confirmMs = (long) (c.getDouble("evidence.confirm-seconds", 4) * 1000);
+        maxBansPerHour = c.getInt("evidence.max-bans-per-hour", 5);
         logToFile = c.getBoolean("log-to-file", true);
         List<String> dl = c.getStringList("direct-ban.durations");
         directDurations = dl.isEmpty() ? new String[]{"1d", "7d", "30d"} : dl.toArray(new String[0]);
@@ -142,10 +180,60 @@ public final class ViolationManager {
                     c.getDouble(k + "alert-vl", ch.alertVl),
                     c.getDouble(k + "punish-vl", ch.punishVl),
                     c.getDouble(k + "decay-per-second", ch.decayPerSecond),
-                    c.getBoolean(k + "punish", ch.punishable) ? 1 : 0
+                    c.getBoolean(k + "punish", ch.punishable) ? 1 : 0,
+                    c.getBoolean(k + "discord", true) ? 1 : 0
             });
         }
         if (discord != null) discord.reload();
+    }
+
+    private void noteFlagger(Check c, Player p) {
+        long now = System.currentTimeMillis();
+        alertTotals.merge(c, 1, Integer::sum);
+        Map<UUID, Long> m = flaggers.computeIfAbsent(c, k -> new java.util.HashMap<>());
+        m.put(p.getUniqueId(), now);
+        m.values().removeIf(t -> now - t > autoMuteWindowMs);
+        if (autoMute && m.size() >= autoMutePlayers && !mutedUntil.containsKey(c)) {
+            mutedUntil.put(c, now + autoMuteDurationMs);
+            String msg = String.format(Locale.ROOT,
+                    "%s son %d dk'da %d FARKLI oyuncuyu isaretledi (yanlis pozitif suphesi). Check %d dk susturuldu: uyari ve ceza kapali. "
+                            + "Esigini ayarla ya da /lac unmute yaz.",
+                    c.punishName, autoMuteWindowMs / 60000, m.size(), autoMuteDurationMs / 60000);
+            plugin.getLogger().warning(msg);
+            log("MUTE | " + c.punishName + " | " + m.size() + " oyuncu");
+            discord.status(msg);
+            String chat = ChatColor.translateAlternateColorCodes('&', prefix + "&e" + msg);
+            for (Player s : Bukkit.getOnlinePlayers()) {
+                if (s.hasPermission("leoparac.alerts") && !alertsOff.contains(s.getUniqueId())) s.sendMessage(chat);
+            }
+        }
+    }
+
+    /** Her check icin uyari sayisi ve son dakikalardaki FARKLI oyuncu sayisi (cok oyuncu = yanlis pozitif belirtisi). */
+    public List<String> statsLines() {
+        List<String> out = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        for (Check c : Check.values()) {
+            int total = alertTotals.getOrDefault(c, 0);
+            Map<UUID, Long> m = flaggers.get(c);
+            int recent = 0;
+            if (m != null) {
+                m.values().removeIf(t -> now - t > autoMuteWindowMs);
+                recent = m.size();
+            }
+            Long mu = mutedUntil.get(c);
+            boolean muted = mu != null && now < mu;
+            if (total == 0 && !muted) continue;
+            out.add(String.format(Locale.ROOT, "%s: %d uyari | son %d dk'da %d farkli oyuncu%s",
+                    c.punishName, total, autoMuteWindowMs / 60000, recent, muted ? " | SUSTURULDU" : ""));
+        }
+        return out;
+    }
+
+    public void unmuteAll() {
+        mutedUntil.clear();
+        flaggers.clear();
+        banTimes.clear();
     }
 
     public DiscordLogger discord() {
@@ -194,6 +282,7 @@ public final class ViolationManager {
         if (!bedrockPrefix.isEmpty() && p.getName().startsWith(bedrockPrefix)) return false;
         if (p.getPing() > maxPing) return false;   // asiri yuksek ping: olcumler guvenilmez
         if (now - d.joinTime < graceMs) return false;
+        if (now < d.unstableUntil) return false;   // ping dalgalanmasi: olcumler guvenilmez
         return tps >= minTps;
     }
 
@@ -201,9 +290,46 @@ public final class ViolationManager {
         return cfg.get(c)[0] != 0;
     }
 
+    private double weight(Check.Tier t) {
+        return switch (t) {
+            case STRONG -> wStrong;
+            case MEDIUM -> wMedium;
+            case WEAK -> wWeak;
+        };
+    }
+
+    /** Oyuncunun toplam kanit puani: her check icin (VL / ceza esigi, en fazla powerCap) x seviye agirligi. */
+    public double evidenceScore(PlayerData d) {
+        double score = 0;
+        for (Map.Entry<Check, Double> en : d.vl.entrySet()) {
+            double pun = Math.max(1.0, cfg.get(en.getKey())[2]);
+            score += weight(en.getKey().tier) * Math.min(powerCap, en.getValue() / pun);
+        }
+        return score;
+    }
+
+    /** /lac vl icin: her checkin katkisi. */
+    public List<String> evidenceLines(PlayerData d) {
+        List<String> out = new ArrayList<>();
+        for (Map.Entry<Check, Double> en : d.vl.entrySet()) {
+            Check k = en.getKey();
+            double pun = Math.max(1.0, cfg.get(k)[2]);
+            double power = Math.min(powerCap, en.getValue() / pun);
+            out.add(String.format(Locale.ROOT, "%s [%s] VL %.1f/%.0f -> %.2f", k.punishName, k.tier.name(),
+                    en.getValue(), pun, weight(k.tier) * power));
+        }
+        return out;
+    }
+
     public void flag(Player p, Check c, double add, String info) {
         double[] cs = cfg.get(c);
         if (cs[0] == 0) return;
+        Long mu = mutedUntil.get(c);
+        if (mu != null) {
+            if (System.currentTimeMillis() < mu) return;   // otomatik susturulmus check
+            mutedUntil.remove(c);
+            flaggers.remove(c);
+        }
         PlayerData d = data(p);
         double v = d.vl.merge(c, add, Double::sum);
         if (debug) {
@@ -212,35 +338,43 @@ public final class ViolationManager {
         if (c == Check.AIM_LERP || c == Check.ELYTRA_TRACK || c == Check.ELYTRA_AIM) {
             d.cancelUntil = System.currentTimeMillis() + 3000;   // supheli oyuncunun vuruslari iptal edilir
         }
-        if (v >= cs[1]) alert(p, c, d, v, info);
-        if (v >= cs[2]) {
-            punish(p, c, d, v, cs[4] != 0);
-        } else if (correlation) {
-            checkCorrelation(p, d);
-        }
-    }
 
-    /**
-     * Tek basina ban icin yetmeyen ama birlikte guclu kanit olusturan checkleri birlestirir:
-     * Aim-GCD (tek basina sadece uyari) + baska bir nisan imzasi, ya da 4+ farkli check.
-     */
-    private void checkCorrelation(Player p, PlayerData d) {
-        double gcd = d.vl.getOrDefault(Check.AIM_GCD, 0.0);
-        double aim = 0;
-        for (Check k : AIM_FAMILY) aim += d.vl.getOrDefault(k, 0.0);
-        int distinct = 0;
-        double sum = 0;
+        // --- kanit degerlendirmesi: tek bir zayif check ASLA uyari/ban uretmez
+        double score = 0;
+        double reliable = 0;          // MEDIUM/STRONG checklerin en yuksek gucu
+        Check primary = c;
+        double bestContrib = 0;
         for (Map.Entry<Check, Double> en : d.vl.entrySet()) {
-            if (en.getValue() >= 1.5) {
-                distinct++;
-                sum += en.getValue();
+            Check k = en.getKey();
+            double pun = Math.max(1.0, cfg.get(k)[2]);
+            double power = Math.min(powerCap, en.getValue() / pun);
+            double contrib = weight(k.tier) * power;
+            score += contrib;
+            if (k.tier != Check.Tier.WEAK) reliable = Math.max(reliable, power);
+            if (contrib > bestContrib) {
+                bestContrib = contrib;
+                primary = k;
             }
         }
-        boolean hit = (gcd >= cfg.get(Check.AIM_GCD)[1] && aim >= 3.0) || (distinct >= 4 && sum >= 10.0);
-        if (!hit) return;
-        String info = String.format(Locale.ROOT, "gcd=%.1f aim=%.1f farkli_check=%d toplam=%.1f", gcd, aim, distinct, sum);
-        alert(p, Check.CORRELATION, d, sum, info);
-        punish(p, Check.CORRELATION, d, sum, true);
+
+        boolean report = (c.tier != Check.Tier.WEAK && v >= cs[1]) || (score >= reportScore && reliable >= 0.3);
+        if (report) {
+            alert(p, c, d, v, info + String.format(Locale.ROOT, " | kanit=%.2f", score));
+        }
+        if (mutedUntil.containsKey(c)) return;   // alert() check'i otomatik susturduysa ceza verilmez
+
+        if (score >= banScore && reliable >= minStrongPower) {
+            // ikinci onay: kanit, confirmMs sonra hala yeterliyse ceza
+            long now = System.currentTimeMillis();
+            if (d.banFirst == 0 || now - d.banFirst > 60000) {
+                d.banFirst = now;
+                return;
+            }
+            if (now - d.banFirst >= confirmMs) {
+                d.banFirst = 0;
+                punish(p, primary, d, d.vl.getOrDefault(primary, v), cfg.get(primary)[4] != 0, score);
+            }
+        }
     }
 
     private void alert(Player p, Check c, PlayerData d, double v, String info) {
@@ -248,6 +382,7 @@ public final class ViolationManager {
         Long last = d.lastAlert.get(c);
         if (last != null && now - last < 1000) return;
         d.lastAlert.put(c, now);
+        noteFlagger(c, p);
         String msg = ChatColor.translateAlternateColorCodes('&',
                 prefix + "&f" + p.getName() + " &7> &c" + c.punishName
                         + " &7(VL &f" + String.format(Locale.ROOT, "%.1f", v) + "&7) &8| &7" + info
@@ -260,24 +395,50 @@ public final class ViolationManager {
 
         d.alertCount++;
         d.addRecent(String.format(Locale.ROOT, "%s %s VL%.1f %s", java.time.LocalTime.now().withNano(0), c.punishName, v, info));
-        if (discord.wantsAlert(p.getUniqueId(), c)) {
+        if (cfg.get(c)[5] != 0 && discord.wantsAlert(p.getUniqueId(), c)) {
             discord.alert(discord.snap(p, d), c, v, cfg.get(c)[2], info);
         }
     }
 
-    private void punish(Player p, Check c, PlayerData d, double v, boolean punishable) {
+    private void punish(Player p, Check c, PlayerData d, double v, boolean punishable, double score) {
         long now = System.currentTimeMillis();
         if (now - d.lastPunish < punishCooldownMs) return;
         d.lastPunish = now;
 
         if (!punishMode || !punishable) {
+            String why = !punishMode ? "pasif mod" : "punish:false";
             plugin.getLogger().warning(String.format(Locale.ROOT,
-                    "%s icin %s esigi asildi (VL %.1f) - ceza uygulanmadi (alert-only / punish:false).", p.getName(), c.punishName, v));
-            d.vl.remove(c);
+                    "BAN OLURDU (%s): %s -> %s (VL %.1f, kanit %.2f)", why, p.getName(), c.punishName, v, score));
+            log(String.format(Locale.ROOT, "WOULD-BAN | %s | %s | VL %.1f | kanit %.2f | %s", p.getName(), c.punishName, v, score, why));
+            if (discord.isEnabled()) {
+                discord.punish(discord.snap(p, d), c, v, why, "-", 0,
+                        String.format(Locale.ROOT, "KANIT PUANI: %.2f\n", score) + vlSummary(d),
+                        String.join("\n", d.recentAlerts), false);
+            }
+            d.vl.clear();
             return;
         }
 
-        final String history = vlSummary(d);                       // temizlemeden once: ban aninin gecmisi
+        // toplu yanlis ban emniyeti: saatte en fazla maxBansPerHour otomatik ban
+        banTimes.removeIf(t -> now - t > 3600000L);
+        if (banTimes.size() >= maxBansPerHour) {
+            if (now - lastRateWarn > 600000L) {
+                lastRateWarn = now;
+                String msg = "Son 1 saatte " + banTimes.size() + " otomatik ban atildi (sinir " + maxBansPerHour
+                        + "). Anormal yogunluk: yeni otomatik banlar DURDURULDU. Kontrol edip /lac unmute yaz.";
+                plugin.getLogger().warning(msg);
+                log("RATE-LIMIT | " + msg);
+                discord.status(msg);
+                String chat = ChatColor.translateAlternateColorCodes('&', prefix + "&c" + msg);
+                for (Player s : Bukkit.getOnlinePlayers()) {
+                    if (s.hasPermission("leoparac.alerts") && !alertsOff.contains(s.getUniqueId())) s.sendMessage(chat);
+                }
+            }
+            return;
+        }
+        banTimes.addLast(now);
+
+        final String history = String.format(Locale.ROOT, "KANIT PUANI: %.2f\n", score) + vlSummary(d);   // temizlemeden once
         final String recent = String.join("\n", d.recentAlerts);
         final DiscordLogger.Snap snap = discord.isEnabled() ? discord.snap(p, d) : null;
         d.vl.clear();
@@ -312,7 +473,7 @@ public final class ViolationManager {
                     offenseNo = offenses.getInt(id.toString(), 0);
                 }
             }
-            if (snap != null) discord.punish(snap, c, v, method, used, offenseNo, history, recent);
+            if (snap != null) discord.punish(snap, c, v, method, used, offenseNo, history, recent, true);
         });
     }
 

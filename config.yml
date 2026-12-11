@@ -2,7 +2,7 @@
 #  LeoparAC - Combat & Elytra hile korumasi (Paper 1.21.4)
 # ============================================================
 
-# alert-only : sadece yetkililere uyari gonderir, ceza VERMEZ (ILK GUNLERDE BUNU KULLAN)
+# alert-only : pasif mod, ceza VERMEZ (ban olacak durumlarda Discord'a "BAN OLURDU" raporu atar)
 # punish     : esik asilinca punish-command calisir
 mode: punish
 
@@ -46,6 +46,32 @@ cancel-hits: false
 
 debug: false
 
+# Bir check kisa surede cok FARKLI oyuncuyu isaretlerse yanlis pozitiftir (hileci nadirdir):
+# o check otomatik susturulur (uyari + ceza kapanir), Discord'a ve staff'a haber verilir.
+# KANIT PUANI: her check "VL / ceza-esigi" (en fazla power-cap) x seviye agirligi kadar puan verir.
+#  - STRONG (Leopar imzalari): 1.0, MEDIUM (reach/angle/wall...): 0.7, WEAK (gcd/smooth/snap...): 0.35
+#  - Ban icin: toplam puan >= ban-score VE en az bir guvenilir (STRONG/MEDIUM) check guc >= min-reliable-power
+#  - Tek bir MEDIUM check ancak cok bariz olursa (guc ~1.43) tek basina banlatir; sinirda olanlar baska kanit ister
+#  - Ikinci onay: kanit confirm-seconds sonra hala yeterliyse ban (tek seferlik lag ani ban yedirmez)
+#  - max-bans-per-hour: saatte en fazla bu kadar OTOMATIK ban; asilirsa durur ve staff'a haber verir
+evidence:
+  ban-score: 1.0
+  report-score: 0.6
+  min-reliable-power: 0.6
+  power-cap: 1.5
+  confirm-seconds: 4
+  max-bans-per-hour: 5
+  weights: {strong: 1.0, medium: 0.7, weak: 0.35}
+
+auto-mute:
+  enabled: true
+  players: 8            # bu kadar farkli oyuncu...
+  window-minutes: 10    # ...bu sure icinde isaretlenirse
+  mute-minutes: 30      # check bu sure susturulur (/lac unmute ile hemen acilir)
+
+# Son 6 saniyede ping bu kadar ms'den fazla dalgalanan oyunculara 4 sn kontrol yapilmaz
+ping-jitter-limit: 120
+
 settings:
   reach-max: 3.0
   reach-tolerance: 0.18
@@ -71,24 +97,26 @@ settings:
   lerp-max-turn: 28.0
   lerp-streak: 7
 
-# Her check: enabled, alert-vl, punish-vl, decay-per-second, punish (false = hic ceza verme, sadece uyar)
+# Her check: enabled, alert-vl, punish-vl, decay-per-second, punish (false = hic ceza verme), discord (false = Discord'a yazma)
+# Tum checkler acik. Zayif kanit checkleri (aimgcd, aimsmooth, aimsnap, autoclick-pattern, elytra-aim, velocity, criticals)
+# tek basina ASLA uyari/ban uretmez; sadece baska kanitlarla birlesince puana katki yapar (evidence bolumu).
 checks:
-  reach:             {enabled: true, alert-vl: 3, punish-vl: 10, decay-per-second: 0.20, punish: true}
-  angle:             {enabled: true, alert-vl: 3, punish-vl: 10, decay-per-second: 0.20, punish: true}
-  wall:              {enabled: true, alert-vl: 2, punish-vl: 6,  decay-per-second: 0.15, punish: true}
-  multi:             {enabled: true, alert-vl: 3, punish-vl: 9,  decay-per-second: 0.30, punish: true}
-  noswing:           {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.30, punish: true}
-  inventory:         {enabled: true, alert-vl: 3, punish-vl: 7,  decay-per-second: 0.20, punish: true}
-  aimlock:           {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.15, punish: true}
-  aimsmooth:         {enabled: true, alert-vl: 3, punish-vl: 9,  decay-per-second: 0.20, punish: false}
-  aimsnap:           {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.20, punish: false}
-  aimlerp:           {enabled: true, alert-vl: 2, punish-vl: 6,  decay-per-second: 0.10, punish: true}
-  aimgcd:            {enabled: true, alert-vl: 4, punish-vl: 14, decay-per-second: 0.05, punish: false}
-  autoclick-cps:     {enabled: true, alert-vl: 5, punish-vl: 14, decay-per-second: 0.50, punish: false}
-  autoclick-pattern: {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.10, punish: false}
-  elytra-aim:        {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.15, punish: false}
-  elytra-track:      {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.20, punish: true}
-  elytra-speed:      {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.30, punish: true}
-  elytra-hover:      {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.30, punish: true}
-  velocity:          {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.20, punish: false}
-  criticals:         {enabled: true, alert-vl: 3, punish-vl: 8,  decay-per-second: 0.20, punish: false}
+  reach:             {enabled: true, alert-vl: 6, punish-vl: 10, decay-per-second: 0.20, punish: true, discord: true}
+  angle:             {enabled: true, alert-vl: 6, punish-vl: 10, decay-per-second: 0.20, punish: true, discord: true}
+  wall:              {enabled: true, alert-vl: 5, punish-vl: 8, decay-per-second: 0.15, punish: true, discord: true}
+  multi:             {enabled: true, alert-vl: 5, punish-vl: 9, decay-per-second: 0.30, punish: true, discord: true}
+  noswing:           {enabled: true, alert-vl: 5, punish-vl: 8, decay-per-second: 0.30, punish: true, discord: true}
+  inventory:         {enabled: true, alert-vl: 4, punish-vl: 7, decay-per-second: 0.20, punish: true, discord: true}
+  aimlock:           {enabled: true, alert-vl: 5, punish-vl: 8, decay-per-second: 0.15, punish: true, discord: true}
+  aimsmooth:         {enabled: true, alert-vl: 3, punish-vl: 9, decay-per-second: 0.20, punish: true, discord: true}
+  aimsnap:           {enabled: true, alert-vl: 3, punish-vl: 8, decay-per-second: 0.20, punish: true, discord: true}
+  aimlerp:           {enabled: true, alert-vl: 3, punish-vl: 6, decay-per-second: 0.10, punish: true, discord: true}
+  aimgcd:            {enabled: true, alert-vl: 4, punish-vl: 14, decay-per-second: 0.05, punish: true, discord: true}
+  autoclick-cps:     {enabled: true, alert-vl: 12, punish-vl: 20, decay-per-second: 0.50, punish: true, discord: true}
+  autoclick-pattern: {enabled: true, alert-vl: 3, punish-vl: 8, decay-per-second: 0.10, punish: true, discord: true}
+  elytra-aim:        {enabled: true, alert-vl: 3, punish-vl: 8, decay-per-second: 0.15, punish: true, discord: true}
+  elytra-track:      {enabled: true, alert-vl: 5, punish-vl: 8, decay-per-second: 0.20, punish: true, discord: true}
+  elytra-speed:      {enabled: true, alert-vl: 5, punish-vl: 8, decay-per-second: 0.30, punish: true, discord: true}
+  elytra-hover:      {enabled: true, alert-vl: 5, punish-vl: 8, decay-per-second: 0.30, punish: true, discord: true}
+  velocity:          {enabled: true, alert-vl: 3, punish-vl: 8, decay-per-second: 0.20, punish: true, discord: true}
+  criticals:         {enabled: true, alert-vl: 3, punish-vl: 8, decay-per-second: 0.20, punish: true, discord: true}

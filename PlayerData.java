@@ -22,6 +22,10 @@ public final class PlayerData {
     public int alertCount;
     public final ArrayDeque<String> recentAlerts = new ArrayDeque<>();
     public long cancelUntil;
+    public long banFirst;
+    public long unstableUntil;
+    public long invChange;
+    public final ArrayDeque<Integer> pingSamples = new ArrayDeque<>();
     public boolean bypass;
     public long nextPermCheck;
 
