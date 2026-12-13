@@ -54,6 +54,13 @@ public final class ViolationManager {
     public double wWeak = 0.35;
     public long confirmMs = 4000;
     public int maxBansPerHour = 5;
+
+    // ban efekti
+    public boolean banEffect = true;
+    public double banEffectLaunch = 2.0;
+    public int banEffectTicks = 22;
+    public boolean banEffectTitle = true;
+    public boolean banEffectSound = true;
     private final java.util.ArrayDeque<Long> banTimes = new java.util.ArrayDeque<>();
     private long lastRateWarn;
     private final EnumMap<Check, Map<UUID, Long>> flaggers = new EnumMap<>(Check.class);
@@ -99,6 +106,8 @@ public final class ViolationManager {
     public double trackError = 0.30;
     public double trackLosRate = 0.5;
     public int trackTicks = 10;
+    public double speedMax = 0.85;
+    public int flyStreak = 6;
     public double[] lerpFactors = {0.55};
     public double lerpMaxTurn = 28.0;
     public int lerpStreak = 7;
@@ -139,6 +148,11 @@ public final class ViolationManager {
         wWeak = c.getDouble("evidence.weights.weak", 0.35);
         confirmMs = (long) (c.getDouble("evidence.confirm-seconds", 4) * 1000);
         maxBansPerHour = c.getInt("evidence.max-bans-per-hour", 5);
+        banEffect = c.getBoolean("ban-effect.enabled", true);
+        banEffectLaunch = c.getDouble("ban-effect.launch-speed", 2.0);
+        banEffectTicks = c.getInt("ban-effect.duration-ticks", 22);
+        banEffectTitle = c.getBoolean("ban-effect.title", true);
+        banEffectSound = c.getBoolean("ban-effect.sound", true);
         logToFile = c.getBoolean("log-to-file", true);
         List<String> dl = c.getStringList("direct-ban.durations");
         directDurations = dl.isEmpty() ? new String[]{"1d", "7d", "30d"} : dl.toArray(new String[0]);
@@ -165,6 +179,8 @@ public final class ViolationManager {
         trackError = c.getDouble(s + "elytra-track-error", 0.30);
         trackLosRate = c.getDouble(s + "elytra-track-min-los-rate", 0.5);
         trackTicks = c.getInt(s + "elytra-track-ticks", 10);
+        speedMax = c.getDouble(s + "speed-max", 0.85);
+        flyStreak = c.getInt(s + "fly-streak", 6);
         java.util.List<Double> lf = c.getDoubleList(s + "lerp-factors");
         if (lf.isEmpty()) lf = java.util.List.of(0.55);
         lerpFactors = new double[lf.size()];
@@ -449,7 +465,7 @@ public final class ViolationManager {
         plugin.getLogger().warning("CEZA: " + name + " -> " + check + " (VL " + vlText + ")");
         log("PUNISH | " + name + " | " + check + " | VL " + vlText);
 
-        Bukkit.getScheduler().runTask(plugin, () -> {
+        final Runnable action = () -> {
             String method;
             String used;
             int offenseNo = 0;
@@ -474,7 +490,12 @@ public final class ViolationManager {
                 }
             }
             if (snap != null) discord.punish(snap, c, v, method, used, offenseNo, history, recent, true);
-        });
+        };
+        if (banEffect && p.isOnline()) {
+            Bukkit.getScheduler().runTask(plugin, () -> BanEffect.play(plugin, this, p, action));
+        } else {
+            Bukkit.getScheduler().runTask(plugin, action);
+        }
     }
 
     /** AdvancedBan'a dogrudan tempban/ban gonderir; tekrar suclarda sure kademeli artar. */

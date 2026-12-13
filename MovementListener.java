@@ -3,11 +3,14 @@ package com.leopar.ac;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.Tag;
 import org.bukkit.Location;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Shulker;
+import org.bukkit.entity.Vehicle;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -19,6 +22,8 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
@@ -47,6 +52,7 @@ public final class MovementListener implements Listener {
         double dy = to.getY() - from.getY();
         double dz = to.getZ() - from.getZ();
         double h = Math.hypot(dx, dz);
+        final double prevDy = d.ySpeed;
         d.hSpeed = h;
         d.ySpeed = dy;
         d.prevEye = from.toVector().add(new Vector(0, p.getEyeHeight(), 0));
@@ -68,9 +74,93 @@ public final class MovementListener implements Listener {
 
         if (p.isGliding()) {
             elytraChecks(p, d, to, now, rot, h, dy);
+            d.flyStreak = 0;
+            d.speedStreak = 0;
+            d.airTicks = 0;
         } else {
             d.resetElytra();
+            movementChecks(p, d, to, now, h, dy, prevDy);
         }
+    }
+
+    /**
+     * Fly-Gravity: yerden en az ~1.7 blok yukarida (altinda hic blok yok) ve vanilla fizigine gore beklenen
+     * dikey hareketten sapiyorsa (havada asili kalma, yavas inis, yukselme) flag. Beklenen: (oncekiDy - 0.08) * 0.98.
+     * Speed: tek tick'te cok yuksek yatay hiz art arda.
+     */
+    private void movementChecks(Player p, PlayerData d, Location to, long now, double h, double dy, double prevDy) {
+        boolean exempt = p.getAllowFlight() || p.isFlying() || p.isInsideVehicle() || p.isRiptiding()
+                || now - d.lastVelocity < 2500 || now - d.lastBoost < 2500
+                || p.hasPotionEffect(PotionEffectType.LEVITATION) || p.hasPotionEffect(PotionEffectType.SLOW_FALLING);
+        if (exempt) {
+            d.flyStreak = 0;
+            d.speedStreak = 0;
+            d.airTicks = 0;
+            return;
+        }
+
+        if (vm.enabled(Check.FLY_GRAVITY)) {
+            if (clearlyAirborne(to)) {
+                d.airTicks++;
+                if (d.airTicks >= 3) {
+                    double pred = (prevDy - 0.08) * 0.98;
+                    if (dy - pred > 0.04 && p.getInventory().getItemInMainHand().getType() != Material.MACE) {
+                        if (++d.flyStreak >= vm.flyStreak) {
+                            if (hasEntitySupport(p)) {
+                                d.flyStreak = 0;            // bot/vagon/shulker uzerinde duruyor
+                            } else {
+                                vm.flag(p, Check.FLY_GRAVITY, 2.0, String.format(Locale.ROOT,
+                                        "dy=%.3f beklenen=%.3f havada=%d tick", dy, pred, d.airTicks));
+                                d.flyStreak = vm.flyStreak / 2;
+                            }
+                        }
+                    } else {
+                        d.flyStreak = Math.max(0, d.flyStreak - 1);
+                    }
+                }
+            } else {
+                d.airTicks = 0;
+                d.flyStreak = 0;
+            }
+        }
+
+        if (vm.enabled(Check.SPEED)) {
+            PotionEffect se = p.getPotionEffect(PotionEffectType.SPEED);
+            double limit = vm.speedMax * (1.0 + 0.2 * (se == null ? 0 : se.getAmplifier() + 1));
+            if (h > limit) {
+                if (++d.speedStreak >= 4) {
+                    vm.flag(p, Check.SPEED, 2.0, String.format(Locale.ROOT, "hiz=%.2f limit=%.2f b/t", h, limit));
+                    d.speedStreak = 2;
+                }
+            } else {
+                d.speedStreak = Math.max(0, d.speedStreak - 1);
+            }
+        }
+    }
+
+    private static final double[][] FOOT_OFFSETS = {{0, 0}, {0.3, 0.3}, {0.3, -0.3}, {-0.3, 0.3}, {-0.3, -0.3}};
+
+    /** Ayaklarin altinda 1.6 blok boyunca hic blok yok mu? (su, merdiven, orumcek agi vb. hepsi 'blok' sayilir) */
+    private static boolean clearlyAirborne(Location l) {
+        World w = l.getWorld();
+        if (w == null) return false;
+        for (double yo : new double[]{-0.1, -0.6, -1.1, -1.6}) {
+            int by = (int) Math.floor(l.getY() + yo);
+            for (double[] o : FOOT_OFFSETS) {
+                int bx = (int) Math.floor(l.getX() + o[0]);
+                int bz = (int) Math.floor(l.getZ() + o[1]);
+                if (!w.isChunkLoaded(bx >> 4, bz >> 4)) return false;
+                if (!w.getBlockAt(bx, by, bz).getType().isAir()) return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean hasEntitySupport(Player p) {
+        for (Entity e : p.getNearbyEntities(1.5, 2.5, 1.5)) {
+            if (e instanceof Vehicle || e instanceof Shulker) return true;
+        }
+        return false;
     }
 
     private void rotationChecks(Player p, PlayerData d, Location from, Location to, long now) {

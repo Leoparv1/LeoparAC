@@ -29,7 +29,7 @@ public final class LeoparCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
         if (a.length == 0) {
-            s.sendMessage(c("&cLeoparAC &7- /lac alerts | vl <oyuncu> | reset <oyuncu> | record <oyuncu> | stats | unmute | discord test | reload | status"));
+            s.sendMessage(c("&cLeoparAC &7- /lac alerts | vl <oyuncu> | reset <oyuncu> | record <oyuncu> | stats | unmute | effect <oyuncu> | discord test | reload | status"));
             return true;
         }
         switch (a[0].toLowerCase(Locale.ROOT)) {
@@ -111,6 +111,19 @@ public final class LeoparCommand implements CommandExecutor, TabCompleter {
                 vm.unmuteAll();
                 s.sendMessage(c("&aOtomatik susturulan tum checkler tekrar acildi."));
             }
+            case "effect" -> {
+                if (a.length < 2) {
+                    s.sendMessage(c("&7Kullanim: /lac effect <oyuncu>  (ban uygulamadan efekti onizler)"));
+                    return true;
+                }
+                Player t = Bukkit.getPlayerExact(a[1]);
+                if (t == null) {
+                    s.sendMessage(c("&cOyuncu cevrimdisi."));
+                    return true;
+                }
+                s.sendMessage(c("&eEfekt oynatiliyor (ban uygulanmayacak): &f" + t.getName()));
+                BanEffect.play(plugin, vm, t, () -> s.sendMessage(c("&aEfekt bitti, ban UYGULANMADI.")));
+            }
             case "reload" -> {
                 plugin.reloadConfig();
                 vm.reload();
@@ -130,10 +143,10 @@ public final class LeoparCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
-            for (String x : new String[]{"alerts", "vl", "reset", "record", "discord", "stats", "unmute", "reload", "status"}) {
+            for (String x : new String[]{"alerts", "vl", "reset", "record", "discord", "stats", "unmute", "effect", "reload", "status"}) {
                 if (x.startsWith(a[0].toLowerCase(Locale.ROOT))) out.add(x);
             }
-        } else if (a.length == 2 && (a[0].equalsIgnoreCase("vl") || a[0].equalsIgnoreCase("reset") || a[0].equalsIgnoreCase("record"))) {
+        } else if (a.length == 2 && (a[0].equalsIgnoreCase("vl") || a[0].equalsIgnoreCase("reset") || a[0].equalsIgnoreCase("record") || a[0].equalsIgnoreCase("effect"))) {
             for (Player p : Bukkit.getOnlinePlayers()) {
                 if (p.getName().toLowerCase(Locale.ROOT).startsWith(a[1].toLowerCase(Locale.ROOT))) out.add(p.getName());
             }

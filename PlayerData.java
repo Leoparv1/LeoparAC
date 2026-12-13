@@ -26,6 +26,9 @@ public final class PlayerData {
     public final ArrayDeque<String> recentAlerts = new ArrayDeque<>();
     public long cancelUntil;
     public long banFirst;
+    public int flyStreak;
+    public int speedStreak;
+    public int airTicks;
     public PendAngle pendAngle;
     public long fastRotUntil;
     public long unstableUntil;

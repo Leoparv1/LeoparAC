@@ -25,6 +25,9 @@ public enum Check {
     ELYTRA_HOVER("elytra-hover", "ElytraFly-Hover", 5, 8, 0.30, true, Tier.MEDIUM),
     CRITICALS("criticals", "Criticals", 3, 8, 0.20, true, Tier.WEAK),
     // Birden fazla zayif kanitin birlesimi (dogrudan flag edilmez, ceza ismi olarak kullanilir)
+    // Hareket: havada fizik disi dikey hareket (fly/hover/glide) ve asiri yatay hiz
+    FLY_GRAVITY("fly-gravity", "Fly-Gravity", 5, 10, 0.20, true, Tier.MEDIUM),
+    SPEED("speed", "Speed", 5, 10, 0.20, true, Tier.MEDIUM),
     // Anti-knockback: sert vurusa tepki vermeyen oyuncu (deneysel, varsayilan sadece uyari)
     VELOCITY("velocity", "Velocity", 3, 8, 0.20, true, Tier.WEAK),
     CORRELATION("correlation", "KillAura-Korelasyon", 1, 1, 0.0, true, Tier.STRONG);

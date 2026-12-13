@@ -48,6 +48,15 @@ debug: false
 
 # Bir check kisa surede cok FARKLI oyuncuyu isaretlerse yanlis pozitiftir (hileci nadirdir):
 # o check otomatik susturulur (uyari + ceza kapanir), Discord'a ve staff'a haber verilir.
+# Ban efekti: ban atilacak oyuncu havaya firlar, tepede patlama efektiyle patlar, sonra ban komutu calisir.
+# Tamamen gorseldir (blok/oyuncu hasari yok). /lac effect <oyuncu> ile ban olmadan onizleyebilirsin.
+ban-effect:
+  enabled: true
+  launch-speed: 2.0      # yukari hiz: 1.2 ~ 8 blok, 2.0 ~ 20 blok, 2.5 ~ 29 blok yukseklik
+  duration-ticks: 22     # kac tick havada kalip patlayacak (20 tick = 1 sn); tepe noktasi ~ 21 tick
+  title: true            # oyuncuya "HILE TESPIT EDILDI" basligi
+  sound: true
+
 # KANIT PUANI: her check "VL / ceza-esigi" (en fazla power-cap) x seviye agirligi kadar puan verir.
 #  - STRONG (Leopar imzalari): 1.0, MEDIUM (reach/angle/wall...): 0.7, WEAK (gcd/smooth/snap...): 0.35
 #  - Ban icin: toplam puan >= ban-score VE en az bir guvenilir (STRONG/MEDIUM) check guc >= min-reliable-power
@@ -87,6 +96,8 @@ settings:
   aimlock-stddev: 0.45
   gcd-min-fit: 0.6
   elytra-max-speed: 4.5
+  speed-max: 0.85         # yatay hiz siniri (blok/tick), Speed efekti basina %20 artar
+  fly-streak: 6           # kac ardisik fizik disi tick'ten sonra flag
   elytra-aim-mean-error: 2.0
   elytra-track-error: 0.30
   elytra-track-min-los-rate: 0.5
@@ -116,6 +127,8 @@ checks:
   autoclick-pattern: {enabled: true, alert-vl: 3, punish-vl: 8, decay-per-second: 0.10, punish: true, discord: true}
   elytra-aim:        {enabled: true, alert-vl: 3, punish-vl: 8, decay-per-second: 0.15, punish: true, discord: true}
   elytra-track:      {enabled: true, alert-vl: 5, punish-vl: 8, decay-per-second: 0.20, punish: true, discord: true}
+  fly-gravity:       {enabled: true, alert-vl: 5, punish-vl: 10, decay-per-second: 0.20, punish: true, discord: true}
+  speed:             {enabled: true, alert-vl: 5, punish-vl: 10, decay-per-second: 0.20, punish: true, discord: true}
   elytra-speed:      {enabled: true, alert-vl: 5, punish-vl: 8, decay-per-second: 0.30, punish: true, discord: true}
   elytra-hover:      {enabled: true, alert-vl: 5, punish-vl: 8, decay-per-second: 0.30, punish: true, discord: true}
   velocity:          {enabled: true, alert-vl: 3, punish-vl: 8, decay-per-second: 0.20, punish: true, discord: true}
