@@ -12,6 +12,9 @@ import java.util.UUID;
 public final class PlayerData {
     public record Snap(long time, BoundingBox box) {}
 
+    /** Tiklama aninda rotasyon henuz sunucuya gelmedi: Angle kontrolu sonraki pakete ertelenir. */
+    public record PendAngle(long time, List<BoundingBox> boxes, Vector eye, Vector prevEye, float yaw0, float pitch0) {}
+
     public final UUID uuid;
     public final long joinTime = System.currentTimeMillis();
 
@@ -23,6 +26,8 @@ public final class PlayerData {
     public final ArrayDeque<String> recentAlerts = new ArrayDeque<>();
     public long cancelUntil;
     public long banFirst;
+    public PendAngle pendAngle;
+    public long fastRotUntil;
     public long unstableUntil;
     public long invChange;
     public final ArrayDeque<Integer> pingSamples = new ArrayDeque<>();

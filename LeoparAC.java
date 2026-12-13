@@ -53,6 +53,10 @@ public final class LeoparAC extends JavaPlugin {
             d.history.addLast(new PlayerData.Snap(now, p.getBoundingBox().clone()));
             while (!d.history.isEmpty() && now - d.history.peekFirst().time() > 1500) d.history.removeFirst();
             velocityTick(p, d, now);
+            if (d.pendAngle != null && now - d.pendAngle.time() > 120) {
+                // oyuncu rotasyon/pozisyon paketi gondermedi: rotasyon degismedi demektir
+                CombatListener.resolveAngle(vm, p, d, p.getLocation().getYaw(), p.getLocation().getPitch(), now);
+            }
         }
     }
 

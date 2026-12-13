@@ -119,15 +119,11 @@ public final class CombatListener implements Listener {
             ps[i] = d.rotPitch[i - 1];
         }
 
-        // 3) Angle: bakis yonu hitbox'a (genisletilmis) isabet ediyor mu?
-        if (min < 6.0 && !looksAt(eye, prevEye, ys, ps, boxes)) {
-            Vector los = boxes.get(0).getCenter().subtract(eye);
-            double off = MathUtil.angle(MathUtil.dir(ys[0], ps[0]), los);
-            // arkadan / yandan vurus: aci ne kadar buyukse o kadar agir
-            double w = off > 60 ? 5.0 : (off > 30 ? 2.5 : 0.5);
-            vm.flag(p, Check.ANGLE, w, String.format(Locale.ROOT, "hitbox kacirdi, aci=%.1f", off));
-            bad = true;
-            if (off > 45) blatant = true;
+        // 3) Angle: istemci tiklarken o anki kamera rotasyonunu kullanir, ama bu rotasyon sunucuya
+        //    saldiri paketinden SONRAKI pakette gelir. Bu yuzden kontrol sonraki pakete ertelenir
+        //    ve iki rotasyon arasindaki YAY taranir (hizli donuste yanlis flag olmasin diye).
+        if (min < 6.0 && vm.enabled(Check.ANGLE)) {
+            d.pendAngle = new PlayerData.PendAngle(now, boxes, eye, prevEye, ys[0], ps[0]);
         }
 
         // 4) Wall: arada blok varken vurus
@@ -202,6 +198,40 @@ public final class CombatListener implements Listener {
         }
 
         return (forced || blatant) ? 2 : (bad ? 1 : 0);
+    }
+
+    /**
+     * Ertelenmis Angle kontrolu. yaw1/pitch1: saldirinin ait oldugu tick'in rotasyon paketi.
+     * Tiklama, onceki ve bu rotasyon arasindaki herhangi bir noktada olmus olabilir; hitbox o yay
+     * uzerinde bir yerde bakis dogrultusuna giriyorsa ihlal yoktur.
+     */
+    public static void resolveAngle(ViolationManager vm, Player p, PlayerData d, float yaw1, float pitch1, long now) {
+        PlayerData.PendAngle pa = d.pendAngle;
+        if (pa == null) return;
+        d.pendAngle = null;
+        if (!vm.shouldCheck(p)) return;
+
+        double dYaw = MathUtil.normYaw(yaw1 - pa.yaw0());
+        double dPitch = pitch1 - pa.pitch0();
+        double arc = Math.hypot(dYaw, dPitch);
+        if (arc > 25.0 || now < d.fastRotUntil) return;   // hizli donus: tiklama anindaki rotasyon belirsiz, atla
+
+        int steps = Math.min(16, Math.max(2, (int) Math.ceil(arc / 2.0)));
+        Vector[] eyes = pa.prevEye() == null ? new Vector[]{pa.eye()} : new Vector[]{pa.eye(), pa.prevEye()};
+        double bestOff = 180.0;
+        for (int i = 0; i <= steps; i++) {
+            double f = i / (double) steps;
+            Vector dir = MathUtil.dir((float) (pa.yaw0() + dYaw * f), (float) (pa.pitch0() + dPitch * f));
+            for (Vector ev : eyes) {
+                for (BoundingBox b : pa.boxes()) {
+                    BoundingBox big = b.clone().expand(vm.angleExpand);
+                    if (big.contains(ev) || big.rayTrace(ev, dir, 10.0) != null) return;   // isabet var, sorun yok
+                    bestOff = Math.min(bestOff, MathUtil.angle(dir, b.getCenter().subtract(ev)));
+                }
+            }
+        }
+        double w = bestOff > 60 ? 3.0 : (bestOff > 30 ? 1.5 : 0.5);
+        vm.flag(p, Check.ANGLE, w, String.format(Locale.ROOT, "hitbox kacirdi, aci=%.1f, donus=%.1f", bestOff, arc));
     }
 
     private List<BoundingBox> candidateBoxes(Entity t, PlayerData td, Player p, long now) {

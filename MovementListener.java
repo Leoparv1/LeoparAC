@@ -51,6 +51,7 @@ public final class MovementListener implements Listener {
         d.ySpeed = dy;
         d.prevEye = from.toVector().add(new Vector(0, p.getEyeHeight(), 0));
         d.pushRot(to.getYaw(), to.getPitch());
+        if (d.pendAngle != null) CombatListener.resolveAngle(vm, p, d, to.getYaw(), to.getPitch(), now);
         if (vm.isRecording(p.getUniqueId())) {
             vm.rec(p.getUniqueId(), String.format(Locale.ROOT, "M,%d,%.5f,%.5f,%.5f,%.5f,%.4f,%.4f,%.4f,%d,%d",
                     now, to.getYaw(), to.getPitch(), MathUtil.normYaw(to.getYaw() - from.getYaw()),
@@ -76,6 +77,7 @@ public final class MovementListener implements Listener {
         boolean combat = now - d.lastAttack < 3000;
         double dyaw = MathUtil.normYaw(to.getYaw() - from.getYaw());
         double dpitch = to.getPitch() - from.getPitch();
+        if (Math.hypot(dyaw, dpitch) > 25.0) d.fastRotUntil = now + 400;   // hizli donus (spin/flick) penceresi
 
         // Hedefe orantili donus (Leopar Client aura imzasi): combat'tan bagimsiz, her donuste
         if (vm.enabled(Check.AIM_LERP) && (Math.abs(dyaw) > 0.3 || Math.abs(dpitch) > 0.3)) {
