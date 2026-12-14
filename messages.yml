@@ -1,0 +1,131 @@
+# ============================================================
+#  LeoparAC - mesajlar (ban/kick ekranlari, duyurular, komut cevaplari)
+# ============================================================
+# Renk kodlari: &c kirmizi, &7 gri, &f beyaz, &l kalin ...
+# Yer tutucular (kullanilabildigi yerlerde):
+#   %player%  oyuncu adi          %reason%    sebep
+#   %check%   hile adi (asagidaki check-names'ten okunur)
+#   %duration% toplam sure        %remaining% kalan sure
+#   %until%   bitis tarihi        %id%        ban numarasi
+#   %staff%   islemi yapan
+# Degisiklikten sonra /lac reload yaz.
+
+prefix: "&8[&cLeoparAC&8] "
+
+words:
+  permanent: "&4Kalıcı"
+
+# ---------------------------------------------------------------- BAN EKRANLARI
+# Oyuncu banlandiginda ve banliyken girmeye calistiginda gorur.
+# cheat-*  : anti-cheat'in otomatik hile banı  |  manual-* : /lac ban, /lac tempban
+ban-screen:
+  cheat-temporary:
+    - "&c&l━━━━━━━━ HESABIN BANLANDI ━━━━━━━━"
+    - ""
+    - "&7Bu hileden banlandın: &c&l%check%"
+    - ""
+    - "&7Süre: &f%duration%"
+    - "&7Kalan: &f%remaining% &8(bitiş: &7%until%&8)"
+    - "&7Ban ID: &f#%id%"
+    - ""
+    - "&7Hata olduğunu düşünüyorsan Discord'dan itiraz edebilirsin."
+    - "&8Hile kullanımı sunucumuzda yasaktır."
+  cheat-permanent:
+    - "&4&l━━━━━━━━ KALICI OLARAK BANLANDIN ━━━━━━━━"
+    - ""
+    - "&7Bu hileden banlandın: &c&l%check%"
+    - ""
+    - "&7Süre: &4Kalıcı"
+    - "&7Ban ID: &f#%id%"
+    - ""
+    - "&7Hata olduğunu düşünüyorsan Discord'dan itiraz edebilirsin."
+  manual-temporary:
+    - "&c&l━━━━━━━━ HESABIN BANLANDI ━━━━━━━━"
+    - ""
+    - "&7Sebep: &f%reason%"
+    - "&7Süre: &f%duration%"
+    - "&7Kalan: &f%remaining% &8(bitiş: &7%until%&8)"
+    - "&7Yetkili: &f%staff%"
+    - "&7Ban ID: &f#%id%"
+    - ""
+    - "&7İtiraz için Discord sunucumuza gelebilirsin."
+  manual-permanent:
+    - "&4&l━━━━━━━━ KALICI OLARAK BANLANDIN ━━━━━━━━"
+    - ""
+    - "&7Sebep: &f%reason%"
+    - "&7Süre: &4Kalıcı"
+    - "&7Yetkili: &f%staff%"
+    - "&7Ban ID: &f#%id%"
+    - ""
+    - "&7İtiraz için Discord sunucumuza gelebilirsin."
+
+# ---------------------------------------------------------------- KICK EKRANI
+kick-screen:
+  - "&c&l━━━━━━━━ SUNUCUDAN ATILDIN ━━━━━━━━"
+  - ""
+  - "&7Sebep: &f%reason%"
+  - "&7Yetkili: &f%staff%"
+  - ""
+  - "&7Tekrar giriş yapabilirsin."
+
+# ---------------------------------------------------------------- DUYURULAR (herkese)
+# Kapatmak icin enabled: false
+broadcast:
+  enabled: true
+  cheat-ban: "&8[&cLeoparAC&8] &f%player% &7oyuncusu &c%check% &7hilesi kullandığı için &c%duration% &7banlandı!"
+  cheat-ban-permanent: "&8[&cLeoparAC&8] &f%player% &7oyuncusu &c%check% &7hilesi kullandığı için &4KALICI &7banlandı!"
+  ban: "&8[&cLeoparAC&8] &f%player% &7oyuncusu &4kalıcı &7banlandı. &8(Sebep: %reason%)"
+  tempban: "&8[&cLeoparAC&8] &f%player% &7oyuncusu &c%duration% &7banlandı. &8(Sebep: %reason%)"
+
+# ---------------------------------------------------------------- ANTI AUTO-TOTEM
+anti-totem:
+  warning: "&8[&cLeoparAC&8] &eAuto-totem benzeri hızlı totem takma tespit edildi! &7Bu hile sunucumuzda yasaktır. Tekrarlarsa hızlı totem takma engellenecek."
+
+# ---------------------------------------------------------------- KOMUT CEVAPLARI
+commands:
+  no-permission: "&cBu komutu kullanma yetkin yok."
+  player-not-found: "&cOyuncu bulunamadı (sunucuya hiç girmemiş olabilir)."
+  player-offline: "&cOyuncu çevrimdışı."
+  default-reason: "Kurallara aykırı davranış"
+  invalid-duration: "&cGeçersiz süre. Örnekler: &f30m&c, &f2h&c, &f1d&c, &f3d&c, &f7d&c, &f1d12h&c, &fperm"
+  already-banned: "&c%player% zaten banlı. &7(/lac baninfo %player%)"
+  not-banned: "&c%player% banlı değil."
+  ban-ok: "&a%player% kalıcı olarak banlandı. &7Sebep: &f%reason% &8(#%id%)"
+  tempban-ok: "&a%player% &f%duration% &abanlandı. &7Sebep: &f%reason% &8(#%id%)"
+  unban-ok: "&a%player% banı kaldırıldı."
+  kick-ok: "&a%player% sunucudan atıldı."
+  usage-ban: "&7Kullanım: &f/lac ban <oyuncu> [sebep]"
+  usage-tempban: "&7Kullanım: &f/lac tempban <oyuncu> <süre> [sebep]  &8(süre: 30m, 2h, 1d, 3d, 7d...)"
+  usage-unban: "&7Kullanım: &f/lac unban <oyuncu>"
+  usage-kick: "&7Kullanım: &f/lac kick <oyuncu> [sebep]"
+  banlist-empty: "&aAktif ban yok."
+  banlist-header: "&cAktif banlar &7(sayfa %page%/%pages%, toplam %total%):"
+  banlist-line: " &8- &f%player% &7| &c%check% &7| kalan: &f%remaining% &7| &8#%id%"
+  baninfo-header: "&c%player% &7ban bilgisi:"
+  baninfo-line: " &7%key%: &f%value%"
+
+# ---------------------------------------------------------------- HILE ADLARI (ban ekraninda %check%)
+# Anahtar = checkin dahili adi, deger = oyuncunun gorecegi ad.
+check-names:
+  KillAura-Lerp: "KillAura"
+  KillAura-Reach: "Reach (Uzun Menzil)"
+  KillAura-Angle: "KillAura"
+  KillAura-Wall: "KillAura (Duvar Arkası Vurma)"
+  KillAura-Multi: "Multi-Aura"
+  KillAura-NoSwing: "KillAura"
+  KillAura-Inventory: "KillAura"
+  KillAura-AimLock: "Aimbot / KillAura"
+  KillAura-Smooth: "Aimbot"
+  KillAura-Snap: "KillAura"
+  KillAura-Korelasyon: "KillAura"
+  Aim-GCD: "Aimbot"
+  AutoClicker-CPS: "AutoClicker"
+  AutoClicker-Pattern: "AutoClicker"
+  ElytraTarget-Track: "Elytra Target (KillAura)"
+  ElytraTarget-Aim: "Elytra Target (KillAura)"
+  ElytraFly-Speed: "Elytra Fly"
+  ElytraFly-Hover: "Elytra Fly"
+  Fly-Gravity: "Fly"
+  Speed: "Speed"
+  Velocity: "Anti-Knockback"
+  Criticals: "Criticals"

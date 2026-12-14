@@ -20,6 +20,8 @@ public final class LeoparAC extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new CombatListener(vm), this);
         getServer().getPluginManager().registerEvents(new MovementListener(vm), this);
         getServer().getPluginManager().registerEvents(new ClickListener(vm), this);
+        getServer().getPluginManager().registerEvents(new AntiTotem(vm), this);
+        getServer().getPluginManager().registerEvents(vm.bans(), this);
 
         PluginCommand cmd = getCommand("leoparac");
         if (cmd != null) {

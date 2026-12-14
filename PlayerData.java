@@ -26,6 +26,12 @@ public final class PlayerData {
     public final ArrayDeque<String> recentAlerts = new ArrayDeque<>();
     public long cancelUntil;
     public long banFirst;
+    // anti auto-totem
+    public long lastPop;
+    public boolean popEquipped;
+    public int totemHits;
+    public long totemBlockUntil;
+    public long lastTotemWarn;
     public int flyStreak;
     public int speedStreak;
     public int airTicks;

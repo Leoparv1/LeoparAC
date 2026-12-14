@@ -34,7 +34,7 @@ public final class ViolationManager {
             Check.AIM_SMOOTH, Check.ANGLE, Check.ELYTRA_AIM, Check.ELYTRA_TRACK};
 
     // ceza yontemi
-    public String punishMethod = "auto";
+    public String punishMethod = "internal";
     public boolean correlation = false;
 
     // otomatik susturma: bir check kisa surede cok FARKLI oyuncuyu isaretlerse yanlis pozitiftir
@@ -61,6 +61,22 @@ public final class ViolationManager {
     public int banEffectTicks = 22;
     public boolean banEffectTitle = true;
     public boolean banEffectSound = true;
+
+    // dahili ban sistemi: otomatik ban merdiveni (1. ban, 2. ban...)
+    public String[] ladder = {"1d", "3d", "7d", "30d"};
+    public int ladderPermAfter = 4;
+
+    // anti auto-totem (ban atmaz, sadece uyarir)
+    public boolean antiTotem = true;
+    public long totemReactMs = 110;
+    public int totemTrigger = 2;
+    public long totemBlockMs = 30000;
+    public boolean totemNotifyStaff = false;
+
+    private Messages messages;
+    private BanManager bans;
+
+    private record Applied(int offense, String desc) {}
     private final java.util.ArrayDeque<Long> banTimes = new java.util.ArrayDeque<>();
     private long lastRateWarn;
     private final EnumMap<Check, Map<UUID, Long>> flaggers = new EnumMap<>(Check.class);
@@ -118,6 +134,8 @@ public final class ViolationManager {
         offensesFile = new File(plugin.getDataFolder(), "offenses.yml");
         offenses = YamlConfiguration.loadConfiguration(offensesFile);
         discord = new DiscordLogger(plugin);
+        messages = new Messages(plugin);
+        bans = new BanManager(plugin, messages);
     }
 
     public void reload() {
@@ -132,7 +150,7 @@ public final class ViolationManager {
         checkMobs = c.getBoolean("check-mobs", false);
         cancelHits = c.getBoolean("cancel-hits", false);
         debug = c.getBoolean("debug", false);
-        punishMethod = c.getString("punish-method", "auto").toLowerCase(Locale.ROOT);
+        punishMethod = c.getString("punish-method", "internal").toLowerCase(Locale.ROOT);
         correlation = c.getBoolean("correlation", false);
         autoMute = c.getBoolean("auto-mute.enabled", true);
         autoMutePlayers = c.getInt("auto-mute.players", 8);
@@ -148,6 +166,15 @@ public final class ViolationManager {
         wWeak = c.getDouble("evidence.weights.weak", 0.35);
         confirmMs = (long) (c.getDouble("evidence.confirm-seconds", 4) * 1000);
         maxBansPerHour = c.getInt("evidence.max-bans-per-hour", 5);
+        List<String> lad = c.getStringList("punishments.ladder");
+        ladder = lad.isEmpty() ? new String[]{"1d", "3d", "7d", "30d"} : lad.toArray(new String[0]);
+        ladderPermAfter = c.getInt("punishments.permanent-after", 4);
+        antiTotem = c.getBoolean("anti-totem.enabled", true);
+        totemReactMs = c.getLong("anti-totem.react-threshold-ms", 110);
+        totemTrigger = c.getInt("anti-totem.trigger-after", 2);
+        totemBlockMs = (long) (c.getDouble("anti-totem.block-seconds", 30) * 1000);
+        totemNotifyStaff = c.getBoolean("anti-totem.notify-staff", false);
+        if (messages != null) messages.reload();
         banEffect = c.getBoolean("ban-effect.enabled", true);
         banEffectLaunch = c.getDouble("ban-effect.launch-speed", 2.0);
         banEffectTicks = c.getInt("ban-effect.duration-ticks", 22);
@@ -250,6 +277,23 @@ public final class ViolationManager {
         mutedUntil.clear();
         flaggers.clear();
         banTimes.clear();
+    }
+
+    public Messages messages() {
+        return messages;
+    }
+
+    public BanManager bans() {
+        return bans;
+    }
+
+    /** Yetkililere (leoparac.alerts) bilgi mesaji. */
+    public void notifyStaff(String text) {
+        String chat = ChatColor.translateAlternateColorCodes('&', prefix + text);
+        for (Player s : Bukkit.getOnlinePlayers()) {
+            if (s.hasPermission("leoparac.alerts") && !alertsOff.contains(s.getUniqueId())) s.sendMessage(chat);
+        }
+        Bukkit.getConsoleSender().sendMessage(chat);
     }
 
     public DiscordLogger discord() {
@@ -466,6 +510,11 @@ public final class ViolationManager {
         log("PUNISH | " + name + " | " + check + " | VL " + vlText);
 
         final Runnable action = () -> {
+            if (punishMethod.equals("internal")) {
+                Applied ap = internalBan(name, id, c);
+                if (snap != null) discord.punish(snap, c, v, "dahili ban sistemi", ap.desc(), ap.offense(), history, recent, true);
+                return;
+            }
             String method;
             String used;
             int offenseNo = 0;
@@ -496,6 +545,36 @@ public final class ViolationManager {
         } else {
             Bukkit.getScheduler().runTask(plugin, action);
         }
+    }
+
+    /** Dahili ban: merdiven (1d, 3d, 7d, 30d, kalici) + ban ekrani + duyuru. Ana thread'de cagrilir. */
+    private Applied internalBan(String name, UUID id, Check c) {
+        int n = offenses.getInt(id.toString(), 0) + 1;
+        offenses.set(id.toString(), n);
+        try {
+            offenses.save(offensesFile);
+        } catch (IOException e) {
+            plugin.getLogger().warning("offenses.yml kaydedilemedi: " + e.getMessage());
+        }
+        long dur;
+        String durText;
+        if (n > ladderPermAfter) {
+            dur = 0;
+            durText = "kalici";
+        } else {
+            durText = ladder[Math.min(n - 1, ladder.length - 1)];
+            dur = BanManager.parseDuration(durText);
+            if (dur <= 0) {
+                dur = 86_400_000L;
+                durText = "1d";
+            }
+        }
+        BanManager.Ban b = bans.ban(id, name, "Hile: " + c.punishName, c.punishName, "LeoparAC", dur);
+        bans.kickIfOnline(b);
+        bans.broadcast(b);
+        plugin.getLogger().warning("DAHILI BAN (#" + n + "): " + name + " -> " + c.punishName + " | " + durText);
+        log("BAN | " + name + " | dahili #" + n + " | " + durText + " | " + c.punishName);
+        return new Applied(n, "dahili ban #" + n + ": " + durText);
     }
 
     /** AdvancedBan'a dogrudan tempban/ban gonderir; tekrar suclarda sure kademeli artar. */

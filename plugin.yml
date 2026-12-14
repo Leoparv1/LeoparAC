@@ -3,16 +3,24 @@ version: 1.0.0
 main: com.leopar.ac.LeoparAC
 api-version: '1.21'
 author: Leopar
-description: Combat ve elytra odakli gelismis hile korumasi
+description: Combat, elytra ve hareket odakli hile korumasi + dahili ban sistemi
 commands:
   leoparac:
-    description: LeoparAC komutlari
+    description: LeoparAC komutlari (ban, tempban, unban, kick, ...)
     aliases: [lac]
-    permission: leoparac.admin
 permissions:
   leoparac.admin:
+    description: Tum LeoparAC komutlari
+    default: op
+  leoparac.ban:
+    description: /lac ban, tempban, unban, banlist, baninfo
+    default: op
+  leoparac.kick:
+    description: /lac kick
     default: op
   leoparac.alerts:
+    description: Anti-cheat uyarilarini gorur
     default: op
   leoparac.bypass:
+    description: Anti-cheat kontrollerinden muaf
     default: false

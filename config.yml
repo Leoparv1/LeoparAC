@@ -11,11 +11,28 @@ mode: punish
 punish-command: "acpunish %player% %check%"
 punish-cooldown-seconds: 30
 
-# auto   : once punish-command'i (acpunish.sk) dener, calismazsa dogrudan AdvancedBan tempban'a gecer
-# skript : sadece punish-command
-# direct : sadece dogrudan AdvancedBan (asagidaki direct-ban ayarlari)
-punish-method: auto
+# internal : LeoparAC'in kendi ban sistemi (ONERILEN). AdvancedBan ve acpunish.sk GEREKMEZ.
+# auto     : once punish-command'i (acpunish.sk) dener, calismazsa dogrudan AdvancedBan tempban'a gecer
+# skript   : sadece punish-command
+# direct   : sadece dogrudan AdvancedBan (asagidaki direct-ban ayarlari)
+punish-method: internal
 
+# DAHILI BAN MERDIVENI (punish-method: internal): oyuncunun 1., 2., 3. ... otomatik hile bani
+punishments:
+  ladder: ["1d", "3d", "7d", "30d"]   # 1. ban 1 gun, 2. ban 3 gun, 3. ban 7 gun, 4. ban 30 gun
+  permanent-after: 4                  # bu kadar tempban'dan sonraki ban KALICI
+  # Ban/kick ekrani ve duyuru metinleri: plugins/LeoparAC/messages.yml
+
+# ANTI AUTO-TOTEM: ban atmaz, sadece oyuncuyu uyarir ve hileli hizda totem takmayi engeller.
+# Totem patlayinca yenisini takma suresi (pingden sonra) react-threshold-ms'den kisaysa sayilir.
+anti-totem:
+  enabled: true
+  react-threshold-ms: 110   # insan tepkisi ~150-250 ms; bunun altindakiler supheli
+  trigger-after: 2          # art arda kac hizli takmadan sonra uyar + engelle
+  block-seconds: 30         # uyarilan oyuncunun hizli totem takmalari bu sure engellenir
+  notify-staff: false       # true: yetkililere de bilgi mesaji
+
+# --- ESKI YONTEM (punish-method: auto/direct icin) ---
 direct-ban:
   durations: ["1d", "7d", "30d"]   # 1., 2., 3. ban
   permanent-after: 3               # bu kadar tempban'dan sonra kalici ban
