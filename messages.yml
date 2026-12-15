@@ -1,111 +1,154 @@
 # ============================================================
-#  LeoparAC - mesajlar (ban/kick ekranlari, duyurular, komut cevaplari)
+#  LeoparAC - mesajlar  (LEOPAR renk temasi: altin -> turuncu)
 # ============================================================
-# Renk kodlari: &c kirmizi, &7 gri, &f beyaz, &l kalin ...
-# Yer tutucular (kullanilabildigi yerlerde):
-#   %player%  oyuncu adi          %reason%    sebep
-#   %check%   hile adi (asagidaki check-names'ten okunur)
-#   %duration% toplam sure        %remaining% kalan sure
-#   %until%   bitis tarihi        %id%        ban numarasi
-#   %staff%   islemi yapan
-# Degisiklikten sonra /lac reload yaz.
+# Renkler: klasik (&c &6 &l ...) VE HEX renk: &#RRGGBB   ornek: &#FFB400 = leopar altini
+# Yer tutucular: %player% %reason% %check% %duration% %remaining% %until% %id% %staff%
+# Genel yer tutucular: %discord% (asagidaki discord alani), %server%
+# Degisiklikten sonra  /lac reload  yaz.  Onizleme:  /lac preview cheat   (ya da cheat-perm, manual, manual-perm, kick, duyuru)
+#   Gercek ekrani gormek icin:  /lac preview cheat ekran   (kendini atar, ban YOK, hemen tekrar girebilirsin)
 
-prefix: "&8[&cLeoparAC&8] "
+server: "LeoparBox"
+discord: "discord.gg/ADRESINI-YAZ"     # <-- BURAYA kendi Discord davet linkini yaz
+
+prefix: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» "
 
 words:
-  permanent: "&4Kalıcı"
+  permanent: "&#FF3B30&lKalıcı"
 
 # ---------------------------------------------------------------- BAN EKRANLARI
 # Oyuncu banlandiginda ve banliyken girmeye calistiginda gorur.
-# cheat-*  : anti-cheat'in otomatik hile banı  |  manual-* : /lac ban, /lac tempban
+# cheat-*  : anti-cheat'in otomatik hile bani  |  manual-* : /lac ban, /lac tempban
 ban-screen:
   cheat-temporary:
-    - "&c&l━━━━━━━━ HESABIN BANLANDI ━━━━━━━━"
     - ""
-    - "&7Bu hileden banlandın: &c&l%check%"
+    - "&#FFE066━&#FFDD60━&#FFDB5A━&#FFD853━&#FFD54D━&#FFD347━&#FFD041━&#FFCD3B━&#FFCB35━&#FFC82E━&#FFC528━&#FFC322━&#FFC01C━&#FFBD16━&#FFBB0F━&#FFB809━&#FFB503━&#FFB200━&#FFAF00━&#FFAB00━&#FFA800━&#FFA400━&#FFA100━&#FF9D00━&#FF9A00━&#FF9600━&#FF9300━&#FF8F00━&#FF8C00━&#FF8800━&#FF8500━&#FF8100━&#FF7E00━&#FF7A00━"
     - ""
-    - "&7Süre: &f%duration%"
-    - "&7Kalan: &f%remaining% &8(bitiş: &7%until%&8)"
-    - "&7Ban ID: &f#%id%"
+    - "&#FFE066&lL&#FFD54C&lE&#FFCA33&lO&#FFBF1A&lP&#FFB400&lA&#FFA600&lR&#FF9700&lB&#FF8800&lO&#FF7A00&lX"
+    - "&#FF3B30&l✖ &#FFB400&lH&#FFA700&lE&#FF9A00&lS&#FF8D00&lA&#FF8100&lB&#FF7400&lI&#FF6700&lN &#FF5A00&lB&#FF5407&lA&#FF4D0D&lN&#FF4714&lL&#FF411A&lA&#FF3B21&lN&#FF3427&lD&#FF2E2E&lI&#FF3B30&l ✖"
     - ""
-    - "&7Hata olduğunu düşünüyorsan Discord'dan itiraz edebilirsin."
-    - "&8Hile kullanımı sunucumuzda yasaktır."
+    - "&#A8A8A8Tespit edilen hile"
+    - "&#FFB400&l⚔ %check% ⚔"
+    - ""
+    - "&#A8A8A8Süre   &#FFD96A▸ &#FFFFFF%duration%"
+    - "&#A8A8A8Kalan  &#FFD96A▸ &#FFFFFF%remaining%"
+    - "&#A8A8A8Bitiş  &#FFD96A▸ &#FFFFFF%until%"
+    - "&#A8A8A8Ban ID &#FFD96A▸ &#FF8A00#%id%"
+    - ""
+    - "&#A8A8A8Hata olduğunu düşünüyorsan itiraz et:"
+    - "&#FFB400&l%discord%"
+    - ""
+    - "&#FFE066━&#FFDD60━&#FFDB5A━&#FFD853━&#FFD54D━&#FFD347━&#FFD041━&#FFCD3B━&#FFCB35━&#FFC82E━&#FFC528━&#FFC322━&#FFC01C━&#FFBD16━&#FFBB0F━&#FFB809━&#FFB503━&#FFB200━&#FFAF00━&#FFAB00━&#FFA800━&#FFA400━&#FFA100━&#FF9D00━&#FF9A00━&#FF9600━&#FF9300━&#FF8F00━&#FF8C00━&#FF8800━&#FF8500━&#FF8100━&#FF7E00━&#FF7A00━"
   cheat-permanent:
-    - "&4&l━━━━━━━━ KALICI OLARAK BANLANDIN ━━━━━━━━"
     - ""
-    - "&7Bu hileden banlandın: &c&l%check%"
+    - "&#FFB400━&#FFAF00━&#FFA900━&#FFA400━&#FF9E00━&#FF9900━&#FF9300━&#FF8E00━&#FF8800━&#FF8300━&#FF7D00━&#FF7800━&#FF7300━&#FF6D00━&#FF6800━&#FF6200━&#FF5D00━&#FF5901━&#FF5604━&#FF5307━&#FF510A━&#FF4E0D━&#FF4B0F━&#FF4912━&#FF4615━&#FF4318━&#FF411A━&#FF3E1D━&#FF3B20━&#FF3923━&#FF3626━&#FF3328━&#FF312B━&#FF2E2E━"
     - ""
-    - "&7Süre: &4Kalıcı"
-    - "&7Ban ID: &f#%id%"
+    - "&#FFE066&lL&#FFD54C&lE&#FFCA33&lO&#FFBF1A&lP&#FFB400&lA&#FFA600&lR&#FF9700&lB&#FF8800&lO&#FF7A00&lX"
+    - "&#FF3B30&l✖ &#FFB400&lK&#FFAB00&lA&#FFA200&lL&#FF9900&lI&#FF9000&lC&#FF8700&lI &#FF7E00&lO&#FF7500&lL&#FF6C00&lA&#FF6300&lR&#FF5A00&lA&#FF5605&lK &#FF5109&lB&#FF4D0E&lA&#FF4812&lN&#FF4417&lL&#FF401C&lA&#FF3B20&lN&#FF3725&lD&#FF3229&lI&#FF2E2E&lN&#FF3B30&l ✖"
     - ""
-    - "&7Hata olduğunu düşünüyorsan Discord'dan itiraz edebilirsin."
+    - "&#A8A8A8Tespit edilen hile"
+    - "&#FFB400&l⚔ %check% ⚔"
+    - ""
+    - "&#A8A8A8Süre   &#FFD96A▸ &#FF3B30&lKALICI"
+    - "&#A8A8A8Ban ID &#FFD96A▸ &#FF8A00#%id%"
+    - ""
+    - "&#A8A8A8Hata olduğunu düşünüyorsan itiraz et:"
+    - "&#FFB400&l%discord%"
+    - ""
+    - "&#FFB400━&#FFAF00━&#FFA900━&#FFA400━&#FF9E00━&#FF9900━&#FF9300━&#FF8E00━&#FF8800━&#FF8300━&#FF7D00━&#FF7800━&#FF7300━&#FF6D00━&#FF6800━&#FF6200━&#FF5D00━&#FF5901━&#FF5604━&#FF5307━&#FF510A━&#FF4E0D━&#FF4B0F━&#FF4912━&#FF4615━&#FF4318━&#FF411A━&#FF3E1D━&#FF3B20━&#FF3923━&#FF3626━&#FF3328━&#FF312B━&#FF2E2E━"
   manual-temporary:
-    - "&c&l━━━━━━━━ HESABIN BANLANDI ━━━━━━━━"
     - ""
-    - "&7Sebep: &f%reason%"
-    - "&7Süre: &f%duration%"
-    - "&7Kalan: &f%remaining% &8(bitiş: &7%until%&8)"
-    - "&7Yetkili: &f%staff%"
-    - "&7Ban ID: &f#%id%"
+    - "&#FFE066━&#FFDD60━&#FFDB5A━&#FFD853━&#FFD54D━&#FFD347━&#FFD041━&#FFCD3B━&#FFCB35━&#FFC82E━&#FFC528━&#FFC322━&#FFC01C━&#FFBD16━&#FFBB0F━&#FFB809━&#FFB503━&#FFB200━&#FFAF00━&#FFAB00━&#FFA800━&#FFA400━&#FFA100━&#FF9D00━&#FF9A00━&#FF9600━&#FF9300━&#FF8F00━&#FF8C00━&#FF8800━&#FF8500━&#FF8100━&#FF7E00━&#FF7A00━"
     - ""
-    - "&7İtiraz için Discord sunucumuza gelebilirsin."
+    - "&#FFE066&lL&#FFD54C&lE&#FFCA33&lO&#FFBF1A&lP&#FFB400&lA&#FFA600&lR&#FF9700&lB&#FF8800&lO&#FF7A00&lX"
+    - "&#FF3B30&l✖ &#FFB400&lH&#FFA700&lE&#FF9A00&lS&#FF8D00&lA&#FF8100&lB&#FF7400&lI&#FF6700&lN &#FF5A00&lB&#FF5407&lA&#FF4D0D&lN&#FF4714&lL&#FF411A&lA&#FF3B21&lN&#FF3427&lD&#FF2E2E&lI&#FF3B30&l ✖"
+    - ""
+    - "&#A8A8A8Sebep"
+    - "&#FFB400&l%reason%"
+    - ""
+    - "&#A8A8A8Süre    &#FFD96A▸ &#FFFFFF%duration%"
+    - "&#A8A8A8Kalan   &#FFD96A▸ &#FFFFFF%remaining%"
+    - "&#A8A8A8Bitiş   &#FFD96A▸ &#FFFFFF%until%"
+    - "&#A8A8A8Yetkili &#FFD96A▸ &#FFFFFF%staff%"
+    - "&#A8A8A8Ban ID  &#FFD96A▸ &#FF8A00#%id%"
+    - ""
+    - "&#A8A8A8İtiraz için Discord sunucumuza gel:"
+    - "&#FFB400&l%discord%"
+    - ""
+    - "&#FFE066━&#FFDD60━&#FFDB5A━&#FFD853━&#FFD54D━&#FFD347━&#FFD041━&#FFCD3B━&#FFCB35━&#FFC82E━&#FFC528━&#FFC322━&#FFC01C━&#FFBD16━&#FFBB0F━&#FFB809━&#FFB503━&#FFB200━&#FFAF00━&#FFAB00━&#FFA800━&#FFA400━&#FFA100━&#FF9D00━&#FF9A00━&#FF9600━&#FF9300━&#FF8F00━&#FF8C00━&#FF8800━&#FF8500━&#FF8100━&#FF7E00━&#FF7A00━"
   manual-permanent:
-    - "&4&l━━━━━━━━ KALICI OLARAK BANLANDIN ━━━━━━━━"
     - ""
-    - "&7Sebep: &f%reason%"
-    - "&7Süre: &4Kalıcı"
-    - "&7Yetkili: &f%staff%"
-    - "&7Ban ID: &f#%id%"
+    - "&#FFB400━&#FFAF00━&#FFA900━&#FFA400━&#FF9E00━&#FF9900━&#FF9300━&#FF8E00━&#FF8800━&#FF8300━&#FF7D00━&#FF7800━&#FF7300━&#FF6D00━&#FF6800━&#FF6200━&#FF5D00━&#FF5901━&#FF5604━&#FF5307━&#FF510A━&#FF4E0D━&#FF4B0F━&#FF4912━&#FF4615━&#FF4318━&#FF411A━&#FF3E1D━&#FF3B20━&#FF3923━&#FF3626━&#FF3328━&#FF312B━&#FF2E2E━"
     - ""
-    - "&7İtiraz için Discord sunucumuza gelebilirsin."
+    - "&#FFE066&lL&#FFD54C&lE&#FFCA33&lO&#FFBF1A&lP&#FFB400&lA&#FFA600&lR&#FF9700&lB&#FF8800&lO&#FF7A00&lX"
+    - "&#FF3B30&l✖ &#FFB400&lK&#FFAB00&lA&#FFA200&lL&#FF9900&lI&#FF9000&lC&#FF8700&lI &#FF7E00&lO&#FF7500&lL&#FF6C00&lA&#FF6300&lR&#FF5A00&lA&#FF5605&lK &#FF5109&lB&#FF4D0E&lA&#FF4812&lN&#FF4417&lL&#FF401C&lA&#FF3B20&lN&#FF3725&lD&#FF3229&lI&#FF2E2E&lN&#FF3B30&l ✖"
+    - ""
+    - "&#A8A8A8Sebep"
+    - "&#FFB400&l%reason%"
+    - ""
+    - "&#A8A8A8Süre    &#FFD96A▸ &#FF3B30&lKALICI"
+    - "&#A8A8A8Yetkili &#FFD96A▸ &#FFFFFF%staff%"
+    - "&#A8A8A8Ban ID  &#FFD96A▸ &#FF8A00#%id%"
+    - ""
+    - "&#A8A8A8İtiraz için Discord sunucumuza gel:"
+    - "&#FFB400&l%discord%"
+    - ""
+    - "&#FFB400━&#FFAF00━&#FFA900━&#FFA400━&#FF9E00━&#FF9900━&#FF9300━&#FF8E00━&#FF8800━&#FF8300━&#FF7D00━&#FF7800━&#FF7300━&#FF6D00━&#FF6800━&#FF6200━&#FF5D00━&#FF5901━&#FF5604━&#FF5307━&#FF510A━&#FF4E0D━&#FF4B0F━&#FF4912━&#FF4615━&#FF4318━&#FF411A━&#FF3E1D━&#FF3B20━&#FF3923━&#FF3626━&#FF3328━&#FF312B━&#FF2E2E━"
 
 # ---------------------------------------------------------------- KICK EKRANI
 kick-screen:
-  - "&c&l━━━━━━━━ SUNUCUDAN ATILDIN ━━━━━━━━"
   - ""
-  - "&7Sebep: &f%reason%"
-  - "&7Yetkili: &f%staff%"
+  - "&#FFE066━&#FFDD60━&#FFDB5A━&#FFD853━&#FFD54D━&#FFD347━&#FFD041━&#FFCD3B━&#FFCB35━&#FFC82E━&#FFC528━&#FFC322━&#FFC01C━&#FFBD16━&#FFBB0F━&#FFB809━&#FFB503━&#FFB200━&#FFAF00━&#FFAB00━&#FFA800━&#FFA400━&#FFA100━&#FF9D00━&#FF9A00━&#FF9600━&#FF9300━&#FF8F00━&#FF8C00━&#FF8800━&#FF8500━&#FF8100━&#FF7E00━&#FF7A00━"
   - ""
-  - "&7Tekrar giriş yapabilirsin."
+  - "&#FFE066&lL&#FFD54C&lE&#FFCA33&lO&#FFBF1A&lP&#FFB400&lA&#FFA600&lR&#FF9700&lB&#FF8800&lO&#FF7A00&lX"
+  - "&#FF8A00&l⚠ &#FFE066&lS&#FFDA58&lU&#FFD44B&lN&#FFCE3D&lU&#FFC930&lC&#FFC322&lU&#FFBD14&lD&#FFB707&lA&#FFB000&lN &#FFA800&lA&#FFA100&lT&#FF9900&lI&#FF9100&lL&#FF8900&lD&#FF8200&lI&#FF7A00&lN&#FF8A00&l ⚠"
+  - ""
+  - "&#A8A8A8Sebep"
+  - "&#FFB400&l%reason%"
+  - ""
+  - "&#A8A8A8Yetkili &#FFD96A▸ &#FFFFFF%staff%"
+  - ""
+  - "&#A8A8A8Tekrar giriş yapabilirsin."
+  - ""
+  - "&#FFE066━&#FFDD60━&#FFDB5A━&#FFD853━&#FFD54D━&#FFD347━&#FFD041━&#FFCD3B━&#FFCB35━&#FFC82E━&#FFC528━&#FFC322━&#FFC01C━&#FFBD16━&#FFBB0F━&#FFB809━&#FFB503━&#FFB200━&#FFAF00━&#FFAB00━&#FFA800━&#FFA400━&#FFA100━&#FF9D00━&#FF9A00━&#FF9600━&#FF9300━&#FF8F00━&#FF8C00━&#FF8800━&#FF8500━&#FF8100━&#FF7E00━&#FF7A00━"
 
 # ---------------------------------------------------------------- DUYURULAR (herkese)
 # Kapatmak icin enabled: false
 broadcast:
   enabled: true
-  cheat-ban: "&8[&cLeoparAC&8] &f%player% &7oyuncusu &c%check% &7hilesi kullandığı için &c%duration% &7banlandı!"
-  cheat-ban-permanent: "&8[&cLeoparAC&8] &f%player% &7oyuncusu &c%check% &7hilesi kullandığı için &4KALICI &7banlandı!"
-  ban: "&8[&cLeoparAC&8] &f%player% &7oyuncusu &4kalıcı &7banlandı. &8(Sebep: %reason%)"
-  tempban: "&8[&cLeoparAC&8] &f%player% &7oyuncusu &c%duration% &7banlandı. &8(Sebep: %reason%)"
+  cheat-ban: "\n&#FFE066━&#FFDD5F━&#FFDA58━&#FFD751━&#FFD44A━&#FFD143━&#FFCE3C━&#FFCB35━&#FFC82E━&#FFC527━&#FFC220━&#FFBF19━&#FFBC12━&#FFB90B━&#FFB604━&#FFB200━&#FFAE00━&#FFAA00━&#FFA600━&#FFA200━&#FF9E00━&#FF9A00━&#FF9600━&#FF9200━&#FF8E00━&#FF8A00━&#FF8600━&#FF8200━&#FF7E00━&#FF7A00━\n&#FFD43B&l⚔ &#FF8A00&lLEOPARAC &#FFD43B&l⚔ &#FFFFFF&l%player% &#A8A8A8banlandı!\n&#A8A8A8Hile &#FFD96A▸ &#FF3B30&l%check%  &#6E6E6E│  &#A8A8A8Süre &#FFD96A▸ &#FFFFFF%duration%\n&#FFE066━&#FFDD5F━&#FFDA58━&#FFD751━&#FFD44A━&#FFD143━&#FFCE3C━&#FFCB35━&#FFC82E━&#FFC527━&#FFC220━&#FFBF19━&#FFBC12━&#FFB90B━&#FFB604━&#FFB200━&#FFAE00━&#FFAA00━&#FFA600━&#FFA200━&#FF9E00━&#FF9A00━&#FF9600━&#FF9200━&#FF8E00━&#FF8A00━&#FF8600━&#FF8200━&#FF7E00━&#FF7A00━\n"
+  cheat-ban-permanent: "\n&#FFB400━&#FFAE00━&#FFA800━&#FFA100━&#FF9B00━&#FF9500━&#FF8F00━&#FF8900━&#FF8200━&#FF7C00━&#FF7600━&#FF7000━&#FF6A00━&#FF6300━&#FF5D00━&#FF5802━&#FF5505━&#FF5208━&#FF4F0B━&#FF4C0E━&#FF4911━&#FF4615━&#FF4318━&#FF401B━&#FF3D1E━&#FF3A21━&#FF3724━&#FF3428━&#FF312B━&#FF2E2E━\n&#FFD43B&l⚔ &#FF8A00&lLEOPARAC &#FFD43B&l⚔ &#FFFFFF&l%player% &#FF3B30&lKALICI &#A8A8A8banlandı!\n&#A8A8A8Hile &#FFD96A▸ &#FF3B30&l%check%\n&#FFB400━&#FFAE00━&#FFA800━&#FFA100━&#FF9B00━&#FF9500━&#FF8F00━&#FF8900━&#FF8200━&#FF7C00━&#FF7600━&#FF7000━&#FF6A00━&#FF6300━&#FF5D00━&#FF5802━&#FF5505━&#FF5208━&#FF4F0B━&#FF4C0E━&#FF4911━&#FF4615━&#FF4318━&#FF401B━&#FF3D1E━&#FF3A21━&#FF3724━&#FF3428━&#FF312B━&#FF2E2E━\n"
+  ban: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#FFFFFF&l%player% &#A8A8A8oyuncusu &#FF3B30&lkalıcı &#A8A8A8banlandı. &#6E6E6E(Sebep: %reason%)"
+  tempban: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#FFFFFF&l%player% &#A8A8A8oyuncusu &#FFD96A%duration% &#A8A8A8banlandı. &#6E6E6E(Sebep: %reason%)"
 
 # ---------------------------------------------------------------- ANTI AUTO-TOTEM
 anti-totem:
-  warning: "&8[&cLeoparAC&8] &eAuto-totem benzeri hızlı totem takma tespit edildi! &7Bu hile sunucumuzda yasaktır. Tekrarlarsa hızlı totem takma engellenecek."
+  warning: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#FFD43B⚠ &#FFFFFFAuto-totem benzeri hızlı totem takma tespit edildi! &#A8A8A8Bu hile sunucumuzda yasaktır. Tekrarlarsa hızlı totem takma engellenecek."
 
 # ---------------------------------------------------------------- KOMUT CEVAPLARI
 commands:
-  no-permission: "&cBu komutu kullanma yetkin yok."
-  player-not-found: "&cOyuncu bulunamadı (sunucuya hiç girmemiş olabilir)."
-  player-offline: "&cOyuncu çevrimdışı."
+  no-permission: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#FF3B30Bu komutu kullanma yetkin yok."
+  player-not-found: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#FF3B30Oyuncu bulunamadı &#6E6E6E(sunucuya hiç girmemiş olabilir)."
+  player-offline: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#FF3B30Oyuncu çevrimdışı."
   default-reason: "Kurallara aykırı davranış"
-  invalid-duration: "&cGeçersiz süre. Örnekler: &f30m&c, &f2h&c, &f1d&c, &f3d&c, &f7d&c, &f1d12h&c, &fperm"
-  already-banned: "&c%player% zaten banlı. &7(/lac baninfo %player%)"
-  not-banned: "&c%player% banlı değil."
-  ban-ok: "&a%player% kalıcı olarak banlandı. &7Sebep: &f%reason% &8(#%id%)"
-  tempban-ok: "&a%player% &f%duration% &abanlandı. &7Sebep: &f%reason% &8(#%id%)"
-  unban-ok: "&a%player% banı kaldırıldı."
-  kick-ok: "&a%player% sunucudan atıldı."
-  usage-ban: "&7Kullanım: &f/lac ban <oyuncu> [sebep]"
-  usage-tempban: "&7Kullanım: &f/lac tempban <oyuncu> <süre> [sebep]  &8(süre: 30m, 2h, 1d, 3d, 7d...)"
-  usage-unban: "&7Kullanım: &f/lac unban <oyuncu>"
-  usage-kick: "&7Kullanım: &f/lac kick <oyuncu> [sebep]"
-  banlist-empty: "&aAktif ban yok."
-  banlist-header: "&cAktif banlar &7(sayfa %page%/%pages%, toplam %total%):"
-  banlist-line: " &8- &f%player% &7| &c%check% &7| kalan: &f%remaining% &7| &8#%id%"
-  baninfo-header: "&c%player% &7ban bilgisi:"
-  baninfo-line: " &7%key%: &f%value%"
+  invalid-duration: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#FF3B30Geçersiz süre. &#A8A8A8Örnekler: &#FFD96A30m&#6E6E6E, &#FFD96A2h&#6E6E6E, &#FFD96A1d&#6E6E6E, &#FFD96A3d&#6E6E6E, &#FFD96A7d&#6E6E6E, &#FFD96A1d12h&#6E6E6E, &#FFD96Aperm"
+  already-banned: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#FF3B30%player% zaten banlı. &#6E6E6E(/lac baninfo %player%)"
+  not-banned: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#FF3B30%player% banlı değil."
+  ban-ok: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#7CFC7C✔ &#FFFFFF%player% &#A8A8A8kalıcı olarak banlandı. &#6E6E6ESebep: &#A8A8A8%reason% &#6E6E6E(#%id%)"
+  tempban-ok: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#7CFC7C✔ &#FFFFFF%player% &#FFD96A%duration% &#A8A8A8banlandı. &#6E6E6ESebep: &#A8A8A8%reason% &#6E6E6E(#%id%)"
+  unban-ok: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#7CFC7C✔ &#FFFFFF%player% &#A8A8A8banı kaldırıldı."
+  kick-ok: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#7CFC7C✔ &#FFFFFF%player% &#A8A8A8sunucudan atıldı."
+  usage-ban: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#A8A8A8Kullanım: &#FFFFFF/lac ban <oyuncu> [sebep]"
+  usage-tempban: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#A8A8A8Kullanım: &#FFFFFF/lac tempban <oyuncu> <süre> [sebep] &#6E6E6E(süre: 30m, 2h, 1d, 3d, 7d...)"
+  usage-unban: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#A8A8A8Kullanım: &#FFFFFF/lac unban <oyuncu>"
+  usage-kick: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#A8A8A8Kullanım: &#FFFFFF/lac kick <oyuncu> [sebep]"
+  banlist-empty: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#7CFC7CAktif ban yok."
+  banlist-header: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#FFB400&lAktif banlar &#6E6E6E(sayfa %page%/%pages%, toplam %total%)"
+  banlist-line: " &#6E6E6E▪ &#FFFFFF%player% &#6E6E6E│ &#FF8A00%check% &#6E6E6E│ &#A8A8A8kalan: &#FFD96A%remaining% &#6E6E6E│ #%id%"
+  baninfo-header: "&#FFD43B&lLEOPAR&#FF8A00&lAC &8» &#FFB400&l%player% &#A8A8A8ban bilgisi"
+  baninfo-line: " &#FFD96A▸ &#A8A8A8%key%: &#FFFFFF%value%"
 
 # ---------------------------------------------------------------- HILE ADLARI (ban ekraninda %check%)
-# Anahtar = checkin dahili adi, deger = oyuncunun gorecegi ad.
+# Anahtar = checkin dahili adi, deger = oyuncunun gorecegi ad (renk kodu koyma, sablon boyar).
 check-names:
   KillAura-Lerp: "KillAura"
   KillAura-Reach: "Reach (Uzun Menzil)"
@@ -129,3 +172,12 @@ check-names:
   Speed: "Speed"
   Velocity: "Anti-Knockback"
   Criticals: "Criticals"
+  Hitbox: "Hitbox (Hitboxes)"
+  NoSlow: "NoSlow"
+  Jesus: "Jesus (Suda Yürüme)"
+  Timer: "Timer"
+  Nuker: "Nuker"
+  FastPlace: "FastPlace"
+  NoFall: "NoFall"
+  InvMove: "InvMove"
+  ChestStealer: "ChestStealer"

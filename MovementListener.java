@@ -1,5 +1,6 @@
 package com.leopar.ac;
 
+import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
@@ -15,6 +16,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryType;
 import com.destroystokyo.paper.event.player.PlayerElytraBoostEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
@@ -69,11 +71,14 @@ public final class MovementListener implements Listener {
         if (now - d.lastTeleport < 1500 || p.isInsideVehicle()) return;
         if (h > 9.0 || Math.abs(dy) > 9.0) return;   // teleport benzeri atlama
 
+        timerCheck(p, d, now);
+
         boolean rot = from.getYaw() != to.getYaw() || from.getPitch() != to.getPitch();
         if (rot) rotationChecks(p, d, from, to, now);
 
         if (p.isGliding()) {
             elytraChecks(p, d, to, now, rot, h, dy);
+            d.lastGlide = now;
             d.flyStreak = 0;
             d.speedStreak = 0;
             d.airTicks = 0;
@@ -83,12 +88,47 @@ public final class MovementListener implements Listener {
         }
     }
 
+    private static boolean isSlippery(Material m) {
+        return m == Material.ICE || m == Material.PACKED_ICE || m == Material.BLUE_ICE || m == Material.FROSTED_ICE
+                || m == Material.SLIME_BLOCK || m == Material.SOUL_SAND || m == Material.SOUL_SOIL || m == Material.HONEY_BLOCK;
+    }
+
+    private static boolean isSoftLanding(Material m) {
+        return m == Material.WATER || m == Material.LAVA || m == Material.SLIME_BLOCK || m == Material.HAY_BLOCK
+                || m == Material.HONEY_BLOCK || m == Material.COBWEB || m == Material.POWDER_SNOW || m == Material.SCAFFOLDING
+                || m == Material.SWEET_BERRY_BUSH || m == Material.VINE || m == Material.BUBBLE_COLUMN
+                || Tag.CLIMBABLE.isTagged(m) || Tag.BEDS.isTagged(m);
+    }
+
+    private static boolean isFluid(Material m) {
+        return m == Material.WATER || m == Material.LAVA;
+    }
+
+    /** Kullanirken yavaslatmayan esyalar (kalkan, durbun, firca, boynuz): NoSlow disi. */
+    private static boolean holdsNonSlowItem(Player p) {
+        Material a = p.getInventory().getItemInMainHand().getType();
+        Material b = p.getInventory().getItemInOffHand().getType();
+        return a == Material.SHIELD || b == Material.SHIELD || a == Material.SPYGLASS || b == Material.SPYGLASS
+                || a == Material.BRUSH || b == Material.BRUSH || a == Material.GOAT_HORN || b == Material.GOAT_HORN;
+    }
+
     /**
-     * Fly-Gravity: yerden en az ~1.7 blok yukarida (altinda hic blok yok) ve vanilla fizigine gore beklenen
-     * dikey hareketten sapiyorsa (havada asili kalma, yavas inis, yukselme) flag. Beklenen: (oncekiDy - 0.08) * 0.98.
-     * Speed: tek tick'te cok yuksek yatay hiz art arda.
+     * Hareket checkleri:
+     *  - Fly-Gravity: yerden ~1.7 blok yukarida vanilla fizigine uymayan dikey hareket (fly/hover/glide/spider)
+     *  - Speed: yerde 0.52, havada/kaygan zeminde 0.85 blok/tick (Speed efekti %20/seviye)
+     *  - NoSlow: yemek/icecek/yay kullanirken yavaslamama
+     *  - Jesus: su/lav ustunde yururken sabit yukseklik
+     *  - InvMove: sandik vb. acikken yurume
+     *  - NoFall takibi (degerlendirme fallTick'te)
      */
     private void movementChecks(Player p, PlayerData d, Location to, long now, double h, double dy, double prevDy) {
+        boolean air = clearlyAirborne(to);
+        Material below = to.clone().subtract(0, 0.1, 0).getBlock().getType();
+        if (isSlippery(below)) d.slipperyUntil = now + 1500;
+        boolean slippery = now < d.slipperyUntil;
+
+        trackFall(p, d, to, now, air, below);
+
         boolean exempt = p.getAllowFlight() || p.isFlying() || p.isInsideVehicle() || p.isRiptiding()
                 || now - d.lastVelocity < 2500 || now - d.lastBoost < 2500
                 || p.hasPotionEffect(PotionEffectType.LEVITATION) || p.hasPotionEffect(PotionEffectType.SLOW_FALLING);
@@ -96,11 +136,15 @@ public final class MovementListener implements Listener {
             d.flyStreak = 0;
             d.speedStreak = 0;
             d.airTicks = 0;
+            d.noSlowStreak = 0;
+            d.jesusStreak = 0;
+            d.invMoveStreak = 0;
             return;
         }
 
+        // --- Fly-Gravity
         if (vm.enabled(Check.FLY_GRAVITY)) {
-            if (clearlyAirborne(to)) {
+            if (air) {
                 d.airTicks++;
                 if (d.airTicks >= 3) {
                     double pred = (prevDy - 0.08) * 0.98;
@@ -124,16 +168,160 @@ public final class MovementListener implements Listener {
             }
         }
 
-        if (vm.enabled(Check.SPEED)) {
-            PotionEffect se = p.getPotionEffect(PotionEffectType.SPEED);
-            double limit = vm.speedMax * (1.0 + 0.2 * (se == null ? 0 : se.getAmplifier() + 1));
-            if (h > limit) {
+        PotionEffect se = p.getPotionEffect(PotionEffectType.SPEED);
+        double scale = 1.0 + 0.2 * (se == null ? 0 : se.getAmplifier() + 1);
+        boolean inWater = p.isInWater() || p.isSwimming();
+        boolean afterGlide = now - d.lastGlide < 2500;     // elytra inisinden sonra momentum
+
+        // --- Speed
+        //  yerde : son 8 olayin ORTALAMA hizi (vanilla bunnyhop'un tek tick sicramalari yanlis flag vermesin)
+        //  havada/kaygan zeminde : tek olay siniri speed-max
+        if (vm.enabled(Check.SPEED) && !inWater && !afterGlide) {
+            d.hWindow.addLast(h);
+            if (d.hWindow.size() > 8) d.hWindow.removeFirst();
+            boolean bad = false;
+            String detail = "";
+            if (air || slippery) {
+                double limit = vm.speedMax * scale;
+                if (h > limit) {
+                    bad = true;
+                    detail = String.format(Locale.ROOT, "hiz=%.2f limit=%.2f b/t", h, limit);
+                }
+            } else if (d.hWindow.size() == 8) {
+                int lvl = se == null ? 0 : se.getAmplifier() + 1;
+                double limit = vm.speedGroundMax + 0.02 * lvl;
+                double avg = MathUtil.mean(d.hWindow);
+                if (avg > limit) {
+                    bad = true;
+                    detail = String.format(Locale.ROOT, "yerde ort. hiz=%.2f limit=%.2f b/t", avg, limit);
+                }
+            }
+            if (bad) {
                 if (++d.speedStreak >= 4) {
-                    vm.flag(p, Check.SPEED, 2.0, String.format(Locale.ROOT, "hiz=%.2f limit=%.2f b/t", h, limit));
+                    vm.flag(p, Check.SPEED, 2.0, detail);
                     d.speedStreak = 2;
                 }
             } else {
                 d.speedStreak = Math.max(0, d.speedStreak - 1);
+            }
+        } else {
+            d.speedStreak = 0;
+            d.hWindow.clear();
+        }
+
+        // --- NoSlow
+        if (vm.enabled(Check.NOSLOW)) {
+            if (p.isHandRaised() && !holdsNonSlowItem(p) && !air && !slippery && !inWater && !afterGlide && h > 0.17 * scale) {
+                if (++d.noSlowStreak >= 6) {
+                    vm.flag(p, Check.NOSLOW, 2.0, String.format(Locale.ROOT, "esya kullanirken hiz=%.2f b/t", h));
+                    d.noSlowStreak = 3;
+                }
+            } else {
+                d.noSlowStreak = Math.max(0, d.noSlowStreak - 1);
+            }
+        }
+
+        // --- Jesus: ayaklar suyun/lavin hemen ustunde (altinda 2 blok sivi), basin disarida, yukseklik sabit
+        if (vm.enabled(Check.JESUS)) {
+            Material feet = to.getBlock().getType();
+            Material below2 = to.clone().subtract(0, 1.1, 0).getBlock().getType();
+            if (feet.isAir() && isFluid(below) && isFluid(below2) && !p.isSwimming() && Math.abs(dy) < 0.01 && h > 0.15) {
+                if (++d.jesusStreak >= 8) {
+                    vm.flag(p, Check.JESUS, 2.0, String.format(Locale.ROOT, "sivi ustunde yuruyor hiz=%.2f", h));
+                    d.jesusStreak = 4;
+                }
+            } else {
+                d.jesusStreak = 0;
+            }
+        }
+
+        // --- InvMove: sandik/firin vb. acikken yurume (momentum 1.5 sn icinde biter)
+        if (vm.enabled(Check.INVMOVE)) {
+            InventoryType it = p.getOpenInventory().getType();
+            if (it != InventoryType.CRAFTING && it != InventoryType.CREATIVE && now - d.invChange > 1500
+                    && !air && !slippery && !inWater && h > 0.12) {
+                if (++d.invMoveStreak >= 8) {
+                    vm.flag(p, Check.INVMOVE, 2.0, "envanter (" + it.name() + ") acikken yuruyor");
+                    d.invMoveStreak = 4;
+                }
+            } else {
+                d.invMoveStreak = 0;
+            }
+        }
+    }
+
+    /** Dusus tepe noktasini takip eder; yumusak olmayan zemine 5+ blok dusup inildiginde degerlendirme baslatir. */
+    private void trackFall(Player p, PlayerData d, Location to, long now, boolean air, Material below) {
+        if (air) {
+            d.fallPeakY = d.wasAirborne ? Math.max(d.fallPeakY, to.getY()) : to.getY();
+            d.wasAirborne = true;
+        } else if (d.wasAirborne) {
+            d.wasAirborne = false;
+            double drop = d.fallPeakY - to.getY();
+            Material feet = to.getBlock().getType();
+            boolean soft = isSoftLanding(feet) || isSoftLanding(below) || p.isInWater();
+            if (drop >= 5.0 && !soft) {
+                d.landAt = now;
+                d.landDrop = drop;
+            }
+        }
+    }
+
+    /** NoFall degerlendirmesi: inisten 0.7 sn sonra dusus hasari olayi gelmediyse. (LeoparAC.tick'ten cagrilir) */
+    public static void fallTick(ViolationManager vm, Player p, PlayerData d, long now) {
+        if (d.landAt == 0 || now - d.landAt < 700) return;
+        long landed = d.landAt;
+        double drop = d.landDrop;
+        d.landAt = 0;
+        if (!vm.enabled(Check.NOFALL) || !vm.shouldCheck(p)) return;
+        if (d.lastFallDamage >= landed - 400) return;                      // hasar alinmis
+        if (p.isInvulnerable() || p.isInWater() || p.isInsideVehicle() || p.isGliding() || p.getAllowFlight()) return;
+        if (now - d.lastVelocity < 3500 || now - d.lastBoost < 3500 || now - d.lastTeleport < 3500) return;
+        for (PotionEffect e : p.getActivePotionEffects()) {
+            String n = String.valueOf(e.getType()).toUpperCase(Locale.ROOT);
+            if (n.contains("RESIST") || n.contains("SLOW_FALL") || n.contains("LEVIT") || n.contains("JUMP")) return;
+        }
+        vm.flag(p, Check.NOFALL, 2.0, String.format(Locale.ROOT, "dusus=%.1f blok, hasar yok", drop));
+    }
+
+    /** Timer: 5 saniyelik pencerede saniyedeki hareket paketi sayisi (vanilla en fazla 20). */
+    private void timerCheck(Player p, PlayerData d, long now) {
+        if (!vm.enabled(Check.TIMER)) return;
+        if (d.timerStart == 0) {
+            d.timerStart = now;
+            d.timerCount = 0;
+        }
+        d.timerCount++;
+        long el = now - d.timerStart;
+        if (el >= 5000) {
+            if (el <= 7000 && now - d.lastTeleport > 6000) {
+                double rate = d.timerCount * 1000.0 / el;
+                if (rate > vm.timerMaxRate) {
+                    if (++d.timerBad >= 2) {
+                        vm.flag(p, Check.TIMER, 2.0, String.format(Locale.ROOT, "%.1f paket/sn (vanilla ~20)", rate));
+                        d.timerBad = 1;
+                    }
+                } else {
+                    d.timerBad = 0;
+                }
+            }
+            d.timerStart = now;
+            d.timerCount = 0;
+        }
+    }
+
+    /** Katilimdan 3 sn sonra istemci markasi: bilinen ucretsiz hile istemcisi adlari icin yetkililere BILGI (ban yok). */
+    private void brandCheck(Player p) {
+        if (!p.isOnline() || !vm.brandWatch) return;
+        String brand = p.getClientBrandName();
+        if (brand == null) return;
+        vm.log("BRAND | " + p.getName() + " | " + brand);
+        String low = brand.toLowerCase(Locale.ROOT);
+        for (String sb : vm.suspiciousBrands) {
+            if (!sb.isEmpty() && low.contains(sb.toLowerCase(Locale.ROOT))) {
+                vm.notifyStaff("&e" + p.getName() + " &7istemci markasi supheli: &c" + brand + " &8(ban yok, sadece bilgi; marka sahte olabilir)");
+                vm.discord().status("Supheli istemci markasi: " + p.getName() + " -> " + brand);
+                return;
             }
         }
     }
@@ -397,6 +585,9 @@ public final class MovementListener implements Listener {
         d.yawDeltas.clear();
         d.snapTime = 0;
         d.kbMag = 0;
+        d.wasAirborne = false;
+        d.landAt = 0;
+        d.timerStart = 0;
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -458,6 +649,8 @@ public final class MovementListener implements Listener {
     public void onJoin(PlayerJoinEvent e) {
         PlayerData d = vm.data(e.getPlayer());
         if (vm.discord().isEnabled()) vm.discord().join(vm.discord().snap(e.getPlayer(), d));
+        final Player joined = e.getPlayer();
+        Bukkit.getScheduler().runTaskLater(vm.plugin(), () -> brandCheck(joined), 60L);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

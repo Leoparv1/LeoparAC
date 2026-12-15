@@ -21,6 +21,7 @@ public final class LeoparAC extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new MovementListener(vm), this);
         getServer().getPluginManager().registerEvents(new ClickListener(vm), this);
         getServer().getPluginManager().registerEvents(new AntiTotem(vm), this);
+        getServer().getPluginManager().registerEvents(new ActionListener(vm), this);
         getServer().getPluginManager().registerEvents(vm.bans(), this);
 
         PluginCommand cmd = getCommand("leoparac");
@@ -55,6 +56,7 @@ public final class LeoparAC extends JavaPlugin {
             d.history.addLast(new PlayerData.Snap(now, p.getBoundingBox().clone()));
             while (!d.history.isEmpty() && now - d.history.peekFirst().time() > 1500) d.history.removeFirst();
             velocityTick(p, d, now);
+            MovementListener.fallTick(vm, p, d, now);
             if (d.pendAngle != null && now - d.pendAngle.time() > 120) {
                 // oyuncu rotasyon/pozisyon paketi gondermedi: rotasyon degismedi demektir
                 CombatListener.resolveAngle(vm, p, d, p.getLocation().getYaw(), p.getLocation().getPitch(), now);

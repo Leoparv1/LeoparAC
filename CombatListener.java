@@ -219,6 +219,7 @@ public final class CombatListener implements Listener {
         int steps = Math.min(16, Math.max(2, (int) Math.ceil(arc / 2.0)));
         Vector[] eyes = pa.prevEye() == null ? new Vector[]{pa.eye()} : new Vector[]{pa.eye(), pa.prevEye()};
         double bestOff = 180.0;
+        boolean wide = false;
         for (int i = 0; i <= steps; i++) {
             double f = i / (double) steps;
             Vector dir = MathUtil.dir((float) (pa.yaw0() + dYaw * f), (float) (pa.pitch0() + dPitch * f));
@@ -226,9 +227,18 @@ public final class CombatListener implements Listener {
                 for (BoundingBox b : pa.boxes()) {
                     BoundingBox big = b.clone().expand(vm.angleExpand);
                     if (big.contains(ev) || big.rayTrace(ev, dir, 10.0) != null) return;   // isabet var, sorun yok
+                    if (!wide) {
+                        // hitbox genisletme (Hitboxes modulu): normal toleransin disinda ama 0.30 daha genis kutuda
+                        BoundingBox w2 = b.clone().expand(vm.angleExpand + 0.30);
+                        if (w2.contains(ev) || w2.rayTrace(ev, dir, 10.0) != null) wide = true;
+                    }
                     bestOff = Math.min(bestOff, MathUtil.angle(dir, b.getCenter().subtract(ev)));
                 }
             }
+        }
+        if (wide) {
+            vm.flag(p, Check.HITBOX, 1.0, String.format(Locale.ROOT, "hitbox disi vurus (genisletilmis kutuda), donus=%.1f", arc));
+            return;
         }
         double w = bestOff > 60 ? 3.0 : (bestOff > 30 ? 1.5 : 0.5);
         vm.flag(p, Check.ANGLE, w, String.format(Locale.ROOT, "hitbox kacirdi, aci=%.1f, donus=%.1f", bestOff, arc));

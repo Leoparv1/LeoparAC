@@ -74,6 +74,12 @@ ban-effect:
   title: true            # oyuncuya "HILE TESPIT EDILDI" basligi
   sound: true
 
+# Istemci marka izleme: katilimdan sonra istemcinin marka adini loglar; asagidaki adlardan birini iceriyorsa
+# yetkililere/Discord'a BILGI verir. BAN ATMAZ (marka sahte yazilabilir, hile istemcilerinin cogu markayi degistirmez).
+brand-watch:
+  enabled: true
+  suspicious: [wurst, meteor, liquidbounce, aristois, impact, bleachhack, future, vape, rise, novoline, sigma, astolfo, huzuni, salhack, rusherhack, kami, lambda]
+
 # KANIT PUANI: her check "VL / ceza-esigi" (en fazla power-cap) x seviye agirligi kadar puan verir.
 #  - STRONG (Leopar imzalari): 1.0, MEDIUM (reach/angle/wall...): 0.7, WEAK (gcd/smooth/snap...): 0.35
 #  - Ban icin: toplam puan >= ban-score VE en az bir guvenilir (STRONG/MEDIUM) check guc >= min-reliable-power
@@ -113,6 +119,8 @@ settings:
   aimlock-stddev: 0.45
   gcd-min-fit: 0.6
   elytra-max-speed: 4.5
+  speed-ground-avg: 0.45  # yerde 8 tick ORTALAMA yatay hiz siniri (vanilla surekli bunnyhop tepe ort. 0.376; Speed efekti basina +0.02)
+  timer-max-rate: 24.5    # Timer: saniyedeki hareket paketi siniri (vanilla ~20)
   speed-max: 0.85         # yatay hiz siniri (blok/tick), Speed efekti basina %20 artar
   fly-streak: 6           # kac ardisik fizik disi tick'ten sonra flag
   elytra-aim-mean-error: 2.0
@@ -148,5 +156,14 @@ checks:
   speed:             {enabled: true, alert-vl: 5, punish-vl: 10, decay-per-second: 0.20, punish: true, discord: true}
   elytra-speed:      {enabled: true, alert-vl: 5, punish-vl: 8, decay-per-second: 0.30, punish: true, discord: true}
   elytra-hover:      {enabled: true, alert-vl: 5, punish-vl: 8, decay-per-second: 0.30, punish: true, discord: true}
+  hitbox:            {enabled: true, alert-vl: 4, punish-vl: 8, decay-per-second: 0.30, punish: true, discord: true}
+  noslow:            {enabled: true, alert-vl: 5, punish-vl: 10, decay-per-second: 0.20, punish: true, discord: true}
+  jesus:             {enabled: true, alert-vl: 4, punish-vl: 8, decay-per-second: 0.25, punish: true, discord: true}
+  timer:             {enabled: true, alert-vl: 3, punish-vl: 6, decay-per-second: 0.10, punish: true, discord: true}
+  nuker:             {enabled: true, alert-vl: 3, punish-vl: 6, decay-per-second: 0.30, punish: true, discord: true}
+  fastplace:         {enabled: true, alert-vl: 4, punish-vl: 8, decay-per-second: 0.30, punish: true, discord: true}
+  nofall:            {enabled: true, alert-vl: 3, punish-vl: 6, decay-per-second: 0.10, punish: true, discord: true}
+  invmove:           {enabled: true, alert-vl: 4, punish-vl: 8, decay-per-second: 0.20, punish: true, discord: true}
+  cheststealer:      {enabled: true, alert-vl: 3, punish-vl: 6, decay-per-second: 0.20, punish: true, discord: true}
   velocity:          {enabled: true, alert-vl: 3, punish-vl: 8, decay-per-second: 0.20, punish: true, discord: true}
   criticals:         {enabled: true, alert-vl: 3, punish-vl: 8, decay-per-second: 0.20, punish: true, discord: true}

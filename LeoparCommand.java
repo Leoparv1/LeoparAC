@@ -17,7 +17,7 @@ import java.util.UUID;
 
 public final class LeoparCommand implements CommandExecutor, TabCompleter {
     private static final String[] SUBS = {"ban", "tempban", "unban", "kick", "banlist", "baninfo", "alerts", "vl", "reset",
-            "record", "discord", "stats", "unmute", "effect", "reload", "status"};
+            "record", "discord", "stats", "unmute", "effect", "preview", "reload", "status"};
 
     private record Target(UUID uuid, String name, Player online) {}
 
@@ -319,6 +319,7 @@ public final class LeoparCommand implements CommandExecutor, TabCompleter {
                 vm.unmuteAll();
                 s.sendMessage(c("&aOtomatik susturulan tum checkler tekrar acildi, ban sayaci sifirlandi."));
             }
+            case "preview" -> preview(s, a);
             case "reload" -> {
                 plugin.reloadConfig();
                 vm.reload();
@@ -330,6 +331,44 @@ public final class LeoparCommand implements CommandExecutor, TabCompleter {
                     + " &7| TPS: &f" + String.format(Locale.ROOT, "%.1f", vm.tps)));
             default -> s.sendMessage(c("&7Bilinmeyen alt komut. &f/lac &7yaz."));
         }
+    }
+
+    /**
+     * /lac preview <cheat|cheat-perm|manual|manual-perm|kick|duyuru> [ekran]
+     * Mesajlari sohbette gosterir. Sonuna "ekran" yazarsan kendini gercek ban/kick ekraniyla atar
+     * (ban uygulanmaz, hemen tekrar girebilirsin).
+     */
+    @SuppressWarnings("deprecation")
+    private void preview(CommandSender s, String[] a) {
+        if (a.length < 2) {
+            s.sendMessage(c("&7Kullanim: &f/lac preview <cheat|cheat-perm|manual|manual-perm|kick|duyuru> [ekran]"));
+            return;
+        }
+        long now = System.currentTimeMillis();
+        String who = s.getName();
+        String type = a[1].toLowerCase(Locale.ROOT);
+        String text;
+        switch (type) {
+            case "kick" -> text = m().joined("kick-screen", "player", who, "reason", "Ornek sebep", "staff", "Yetkili");
+            case "duyuru" -> text = m().get("broadcast.cheat-ban", "player", who, "reason", "Hile: KillAura-Lerp",
+                    "check", m().checkName("KillAura-Lerp"), "duration", BanManager.fmtDuration(86_400_000L), "staff", "LeoparAC", "id", "1234");
+            default -> {
+                boolean cheat = type.startsWith("cheat");
+                boolean perm = type.endsWith("perm");
+                if (!cheat && !type.startsWith("manual")) {
+                    s.sendMessage(c("&cBilinmeyen tur. &7cheat, cheat-perm, manual, manual-perm, kick, duyuru"));
+                    return;
+                }
+                BanManager.Ban b = new BanManager.Ban(1234, UUID.randomUUID(), who, "Ornek sebep",
+                        cheat ? "KillAura-Lerp" : "-", cheat ? "LeoparAC" : "Yetkili", now, perm ? 0 : now + 86_400_000L);
+                text = vm.bans().screen(b);
+            }
+        }
+        if (a.length >= 3 && a[2].equalsIgnoreCase("ekran") && s instanceof Player p) {
+            p.kickPlayer(text);
+            return;
+        }
+        for (String line : text.split("\n", -1)) s.sendMessage(line);
     }
 
     // ------------------------------------------------------------------ tab

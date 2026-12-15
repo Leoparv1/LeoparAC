@@ -5,9 +5,17 @@ import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-/** plugins/LeoparAC/messages.yml: ban/kick ekranlari ve komut mesajlari. */
+/**
+ * plugins/LeoparAC/messages.yml: ban/kick ekranlari ve komut mesajlari.
+ * Renk: klasik &c &6 ... kodlari ve HEX renk &#RRGGBB desteklenir (Minecraft 1.16+).
+ * Genel yer tutucular: %discord% ve %server% (dosyanin basindaki discord ve server alanlari).
+ */
 public final class Messages {
+    private static final Pattern HEX = Pattern.compile("&#([0-9a-fA-F]{6})");
+
     private final LeoparAC plugin;
     private YamlConfiguration cfg = new YamlConfiguration();
 
@@ -51,13 +59,29 @@ public final class Messages {
 
     /** "KillAura-Lerp" -> messages.yml'deki okunakli ad ("KillAura"). */
     public String checkName(String punishName) {
-        return ChatColor.translateAlternateColorCodes('&', cfg.getString("check-names." + punishName, punishName));
+        return colorize(cfg.getString("check-names." + punishName, punishName));
     }
 
-    private static String fmt(String s, String... kv) {
+    private String fmt(String s, String... kv) {
+        s = s.replace("%discord%", cfg.getString("discord", "discord.gg/ornek"))
+                .replace("%server%", cfg.getString("server", "Sunucu"));
         for (int i = 0; i + 1 < kv.length; i += 2) {
             s = s.replace("%" + kv[i] + "%", kv[i + 1] == null ? "-" : kv[i + 1]);
         }
-        return ChatColor.translateAlternateColorCodes('&', s);
+        return colorize(s);
+    }
+
+    /** &#RRGGBB -> Minecraft'in hex renk dizisine, sonra klasik & kodlari. */
+    static String colorize(String s) {
+        Matcher m = HEX.matcher(s);
+        StringBuilder sb = new StringBuilder();
+        while (m.find()) {
+            StringBuilder rep = new StringBuilder();
+            rep.append(ChatColor.COLOR_CHAR).append('x');
+            for (char ch : m.group(1).toCharArray()) rep.append(ChatColor.COLOR_CHAR).append(ch);
+            m.appendReplacement(sb, Matcher.quoteReplacement(rep.toString()));
+        }
+        m.appendTail(sb);
+        return ChatColor.translateAlternateColorCodes('&', sb.toString());
     }
 }

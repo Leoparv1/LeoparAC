@@ -123,6 +123,12 @@ public final class ViolationManager {
     public double trackLosRate = 0.5;
     public int trackTicks = 10;
     public double speedMax = 0.85;
+    public double speedGroundMax = 0.45;   // yerde 8 tick ORTALAMA hiz siniri
+    public double timerMaxRate = 24.5;
+    public boolean brandWatch = true;
+    public java.util.List<String> suspiciousBrands = new java.util.ArrayList<>(java.util.List.of(
+            "wurst", "meteor", "liquidbounce", "aristois", "impact", "bleachhack", "future", "vape", "rise",
+            "novoline", "sigma", "astolfo", "huzuni", "salhack", "rusherhack", "kami", "lambda"));
     public int flyStreak = 6;
     public double[] lerpFactors = {0.55};
     public double lerpMaxTurn = 28.0;
@@ -207,6 +213,11 @@ public final class ViolationManager {
         trackLosRate = c.getDouble(s + "elytra-track-min-los-rate", 0.5);
         trackTicks = c.getInt(s + "elytra-track-ticks", 10);
         speedMax = c.getDouble(s + "speed-max", 0.85);
+        speedGroundMax = c.getDouble(s + "speed-ground-avg", 0.45);
+        timerMaxRate = c.getDouble(s + "timer-max-rate", 24.5);
+        brandWatch = c.getBoolean("brand-watch.enabled", true);
+        List<String> sb = c.getStringList("brand-watch.suspicious");
+        if (!sb.isEmpty()) suspiciousBrands = new ArrayList<>(sb);
         flyStreak = c.getInt(s + "fly-streak", 6);
         java.util.List<Double> lf = c.getDoubleList(s + "lerp-factors");
         if (lf.isEmpty()) lf = java.util.List.of(0.55);
@@ -277,6 +288,10 @@ public final class ViolationManager {
         mutedUntil.clear();
         flaggers.clear();
         banTimes.clear();
+    }
+
+    public LeoparAC plugin() {
+        return plugin;
     }
 
     public Messages messages() {

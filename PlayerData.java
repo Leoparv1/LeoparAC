@@ -26,6 +26,24 @@ public final class PlayerData {
     public final ArrayDeque<String> recentAlerts = new ArrayDeque<>();
     public long cancelUntil;
     public long banFirst;
+    // hareket / ucretsiz hile checkleri
+    public final ArrayDeque<Double> hWindow = new ArrayDeque<>();
+    public int noSlowStreak;
+    public int jesusStreak;
+    public int invMoveStreak;
+    public long slipperyUntil;
+    public long lastGlide;
+    public long timerStart;
+    public int timerCount;
+    public int timerBad;
+    public boolean wasAirborne;
+    public double fallPeakY;
+    public long landAt;
+    public double landDrop;
+    public long lastFallDamage;
+    public final ArrayDeque<Long> breakStamps = new ArrayDeque<>();
+    public final ArrayDeque<Long> placeStamps = new ArrayDeque<>();
+    public final ArrayDeque<Long> clickStamps = new ArrayDeque<>();
     // anti auto-totem
     public long lastPop;
     public boolean popEquipped;

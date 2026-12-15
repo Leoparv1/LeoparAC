@@ -28,6 +28,16 @@ public enum Check {
     // Hareket: havada fizik disi dikey hareket (fly/hover/glide) ve asiri yatay hiz
     FLY_GRAVITY("fly-gravity", "Fly-Gravity", 5, 10, 0.20, true, Tier.MEDIUM),
     SPEED("speed", "Speed", 5, 10, 0.20, true, Tier.MEDIUM),
+    // Ucretsiz hile istemcilerinin yaygin modulleri
+    HITBOX("hitbox", "Hitbox", 4, 8, 0.30, true, Tier.MEDIUM),
+    NOSLOW("noslow", "NoSlow", 5, 10, 0.20, true, Tier.MEDIUM),
+    JESUS("jesus", "Jesus", 4, 8, 0.25, true, Tier.MEDIUM),
+    TIMER("timer", "Timer", 3, 6, 0.10, true, Tier.MEDIUM),
+    NUKER("nuker", "Nuker", 3, 6, 0.30, true, Tier.MEDIUM),
+    FASTPLACE("fastplace", "FastPlace", 4, 8, 0.30, true, Tier.WEAK),
+    NOFALL("nofall", "NoFall", 3, 6, 0.10, true, Tier.WEAK),
+    INVMOVE("invmove", "InvMove", 4, 8, 0.20, true, Tier.WEAK),
+    CHESTSTEALER("cheststealer", "ChestStealer", 3, 6, 0.20, true, Tier.WEAK),
     // Anti-knockback: sert vurusa tepki vermeyen oyuncu (deneysel, varsayilan sadece uyari)
     VELOCITY("velocity", "Velocity", 3, 8, 0.20, true, Tier.WEAK),
     CORRELATION("correlation", "KillAura-Korelasyon", 1, 1, 0.0, true, Tier.STRONG);
